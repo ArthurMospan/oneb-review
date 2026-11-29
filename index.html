@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Медіатека OneB</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* Telegram Mini App «Медіатека OneB»: lessons with their YouTube / reel texts and the wiki articles with old → new screenshots.
+   Data: catalog.json (tools/media/miniapp-build.mjs). Inside Telegram the colours come from Telegram.WebApp.themeParams;
+   in a plain browser the OneB palette (light / dark) is used. */
+:root {
+  --bg: #f6f8ff; --surface: #ffffff; --surface-2: #eef3fd; --fg: #141b2d; --muted: #5b6579; --line: #e1e7f3;
+  --accent: #4089e0; --accent-press: #256dc3; --accent-soft: #e7effc; --accent-ink: #2f6bcf; --on-accent: #ffffff;
+  --ok: #17864a; --ok-soft: #e2f5ea; --warn: #a8650a; --warn-soft: #fcf0d9; --idle: #64708a; --idle-soft: #edf0f6;
+  --svc-invoice: #4089e0; --svc-finance: #17a37a; --svc-staff: #8a5cf5; --svc-warehouse: #e08a1e; --svc-accounts: #64748b;
+  --display: "Montserrat", "Segoe UI", system-ui, sans-serif; --body: "Inter", "Segoe UI", system-ui, sans-serif; --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1320; --surface: #161d2d; --surface-2: #1d2639; --fg: #edf1fa; --muted: #9aa5bb; --line: #263049;
+  --accent: #5a9ff1; --accent-press: #3f86dc; --accent-soft: #1d2c46; --accent-ink: #8dbdf6; --on-accent: #0b1220;
+  --ok: #4cc983; --ok-soft: #15301f; --warn: #f0b04d; --warn-soft: #33270f; --idle: #9aa5bb; --idle-soft: #222b3d;
+  --svc-invoice: #6aa8f0; --svc-finance: #3cc79c; --svc-staff: #a785fa; --svc-warehouse: #f0a24a; --svc-accounts: #94a3b8; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1320; --surface: #161d2d; --surface-2: #1d2639; --fg: #edf1fa; --muted: #9aa5bb; --line: #263049;
+  --accent: #5a9ff1; --accent-press: #3f86dc; --accent-soft: #1d2c46; --accent-ink: #8dbdf6; --on-accent: #0b1220;
+  --ok: #4cc983; --ok-soft: #15301f; --warn: #f0b04d; --warn-soft: #33270f; --idle: #9aa5bb; --idle-soft: #222b3d;
+  --svc-invoice: #6aa8f0; --svc-finance: #3cc79c; --svc-staff: #a785fa; --svc-warehouse: #f0a24a; --svc-accounts: #94a3b8; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); -webkit-font-smoothing: antialiased }
+a { color: var(--accent-ink) }
+h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -.01em; text-wrap: balance }
+button, input, select { font: inherit; color: inherit }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.wrap { max-width: 1180px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 18px }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px }
+.brand { display: flex; gap: 12px; align-items: center; min-width: 0 }
+.mark { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 700 15px var(--display) }
+h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
+.stamp { margin: 0; font: 600 12.5px var(--display); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums }
+.stamp b { color: var(--fg) }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 14px; display: grid; gap: 6px; min-width: 0 }
+.tile-label { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.tile-value { font: 700 24px/1.1 var(--display); font-variant-numeric: tabular-nums }
+.tile-value small { font: 600 13px var(--display); color: var(--muted); margin-left: 4px }
+.bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit }
+.split { display: flex; gap: 10px; flex-wrap: wrap; font: 600 13px var(--display); font-variant-numeric: tabular-nums }
+.split span { display: inline-flex; align-items: center; gap: 6px }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
+
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto }
+.tabs a { font: 600 15px var(--display); color: var(--muted); text-decoration: none; padding: 9px 12px 11px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap }
+.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent) }
+.tabs a span { font-weight: 500; margin-left: 4px }
+
+.toolbar { display: grid; gap: 10px }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none }
+.chips::-webkit-scrollbar { display: none }
+.chip-btn { flex: none; font: 600 13px var(--display); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; cursor: pointer; display: inline-flex; gap: 6px }
+.chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
+.chip-btn .n { font-weight: 500; opacity: .75 }
+.search input { width: 100%; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 12px; font-size: 16px }
+.count { margin: 0; color: var(--muted); font-size: 13px }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px }
+.card-l { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-decoration: none; color: inherit; display: grid; grid-template-rows: auto 1fr; min-width: 0 }
+.card-l:active { transform: scale(.99) }
+.thumb { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2) }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
+.thumb .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(10, 14, 24, .78); color: #fff; font: 600 12px var(--display); padding: 2px 7px; border-radius: 6px; font-variant-numeric: tabular-nums }
+.thumb.wip { display: grid; place-items: center; text-align: center; padding: 14px; color: var(--muted); font: 600 13px var(--display); background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--surface) 10px 20px) }
+.card-body { padding: 11px 13px 13px; display: grid; gap: 7px; align-content: start }
+.card-body h3 { font-size: 15px; font-weight: 600; line-height: 1.35 }
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.svc { font: 600 12px var(--display); color: var(--svc, var(--muted)); display: inline-flex; align-items: center; gap: 6px }
+.svc::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: currentColor }
+.chip { font: 600 12px var(--display); border-radius: 999px; padding: 3px 9px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; background: var(--idle-soft); color: var(--idle) }
+.chip.ok { background: var(--ok-soft); color: var(--ok) }
+.chip.warn { background: var(--warn-soft); color: var(--warn) }
+.chip.info { background: var(--accent-soft); color: var(--accent-ink) }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font: 600 14.5px var(--display); cursor: pointer; text-decoration: none; background: var(--accent); color: var(--on-accent) }
+.btn:active { background: var(--accent-press) }
+.btn.soft { background: var(--accent-soft); color: var(--accent-ink) }
+.btn.ghost { background: var(--surface); color: var(--fg); border-color: var(--line) }
+.btn.small { min-height: 34px; padding: 0 11px; font-size: 13px; border-radius: 8px }
+.btn[disabled] { opacity: .5; cursor: default }
+
+.detail { display: grid; gap: 16px }
+.is-detail .tiles, .is-detail .tabs { display: none }
+.back { font: 600 14px var(--display); text-decoration: none; color: var(--accent-ink); justify-self: start; padding: 4px 0 }
+.tg .back { display: none }
+.d-head { display: grid; gap: 8px }
+.d-head h2 { font-size: clamp(20px, 5vw, 27px); font-weight: 700 }
+.d-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; color: var(--muted); font: 500 13px var(--display); font-variant-numeric: tabular-nums }
+.hero { border-radius: 12px; overflow: hidden; background: var(--surface-2); aspect-ratio: 16 / 9 }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block }
+.btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.l-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start }
+.col { display: grid; gap: 14px; min-width: 0 }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; min-width: 0 }
+.card h3 { font-size: 16px; font-weight: 700 }
+.hint { margin: 0; color: var(--muted); font-size: 13px }
+.field { display: grid; gap: 6px; min-width: 0 }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.field-label { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.field-box { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; -webkit-user-select: text; user-select: text }
+.field-box.long { max-height: 280px; overflow: auto }
+.field-box.title { font: 600 15px var(--display) }
+.votes { display: flex; gap: 8px; flex-wrap: wrap }
+.who { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none }
+.who li { border-left: 3px solid var(--line); padding-left: 10px }
+.who li.ok { border-color: var(--ok) } .who li.fix { border-color: var(--warn) }
+.who .line1 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font: 600 13px var(--display) }
+.who time { color: var(--muted); font-weight: 500 }
+.who p { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere }
+
+.alist { display: grid; gap: 10px }
+.arow { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; text-decoration: none; color: inherit; display: grid; gap: 6px }
+.arow h3 { font-size: 15px; font-weight: 600; line-height: 1.35 }
+.arow .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--muted); font-size: 13px }
+.pairs { display: grid; gap: 14px }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px }
+.pair .arrow { align-self: center; text-align: center; color: var(--muted); font: 700 18px var(--display) }
+.shot { margin: 0; display: grid; gap: 6px; min-width: 0 }
+.shot img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); display: block; cursor: zoom-in }
+.shot .tag { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.shot .none { border: 1px dashed var(--line); border-radius: 8px; min-height: 90px; display: grid; place-items: center; text-align: center; padding: 12px; color: var(--muted); font: 600 13px var(--display) }
+.pair-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px }
+.empty, .notice { color: var(--muted); margin: 0; padding: 20px 0 }
+.foot { border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12.5px }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font: 600 14px var(--display); max-width: calc(100% - 32px); z-index: 30; text-align: center }
+.lightbox { position: fixed; inset: 0; background: rgba(6, 9, 16, .9); z-index: 40; display: grid; place-items: center; padding: 16px; cursor: zoom-out }
+.lightbox img { max-height: 100%; max-width: 100%; border-radius: 8px; background: #fff }
+
+@media (max-width: 900px) { .l-grid { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 640px) {
+  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .tiles .tile:last-child { grid-column: 1 / -1 }
+  .pair { grid-template-columns: minmax(0, 1fr) } .pair .arrow { transform: rotate(90deg) }
+  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+  .card-body { padding: 9px 10px 11px } .card-body h3 { font-size: 13.5px }
+}
+@media (max-width: 360px) { .grid { grid-template-columns: minmax(0, 1fr) } .btn-row { grid-template-columns: minmax(0, 1fr) } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">1B</span><h1>Медіатека OneB</h1></div>
+    <p class="stamp" id="stamp">Оновлено: <b>…</b></p>
+  </header>
+
+  <section class="tiles" aria-label="Підсумки">
+    <div class="tile"><span class="tile-label">Відео готові</span><span class="tile-value" id="t-videos">–</span><div class="bar"><i id="b-videos" style="width:0"></i></div></div>
+    <div class="tile"><span class="tile-label">Погодження відео</span><div class="split" id="t-review"></div></div>
+  </section>
+
+  <nav class="tabs" aria-label="Розділи">
+    <a href="#video" id="tab-video">Відео<span id="tab-video-n"></span></a>
+    <a href="#" data-open="https://claude.ai/artifact/WHCNGpeyizD2t7KS81zadq" id="tab-articles">Статті й картинки довідки ↗</a>
+  </nav>
+
+  <p class="notice" id="notice">Завантажуємо дані…</p>
+
+  <main id="view-video" hidden>
+    <div class="toolbar">
+      <div class="chips" id="video-svc" role="group" aria-label="Сервіс"></div>
+      <label class="search"><span class="sr">Пошук уроку</span><input id="video-q" type="search" placeholder="Пошук уроку" autocomplete="off"></label>
+      <p class="count" id="video-count"></p>
+    </div>
+    <div class="grid" id="video-grid" style="margin-top:14px"></div>
+  </main>
+  <main id="view-lesson" class="detail" hidden></main>
+
+  <footer class="foot">Голосують за відео кнопками «✅ Погоджено» / «✏️ Потрібні правки» під публікацією в каналі; тут голоси лише показано. Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="lightbox" id="lightbox" hidden><img alt="Скріншот у повному розмірі"></div>
+
+<script>
+'use strict'
+const TG = (window.Telegram && window.Telegram.WebApp) || null
+const IN_TG = !!(TG && TG.initData)
+const NL = String.fromCharCode(10)
+const SERVICES = [['invoice', 'Invoice'], ['finance', 'Finance'], ['staff', 'Staff'], ['warehouse', 'Warehouse'], ['accounts', 'Accounts']]
+const SVC_NAME = { invoice: 'Invoice', finance: 'Finance', staff: 'Staff', warehouse: 'Warehouse', accounts: 'Accounts', billing: 'Billing' }
+const VIDEO_STATUS = {
+  'готове': ['ok', 'Готове'], 'у вікі': ['ok', 'У вікі'], 'записано, чекає голосу': ['warn', 'Чекає голосу'],
+  'сценарій написано': ['info', 'Сценарій написано'], 'немає сценарію': ['', 'Немає сценарію'], 'пропущено': ['', 'Не потрібне'],
+  'рендериться': ['warn', 'Рендериться'], 'в роботі': ['', 'В роботі']
+}
+const STATE = { 'оновлено у вікі': ['ok', 'Оновлено у вікі'], 'готово до перегляду': ['info', 'Готово до перегляду'], 'в роботі': ['warn', 'В роботі'], 'у черзі': ['', 'У черзі'], 'пропущено': ['', 'Пропущено'] }
+const S = { lessons: [], meta: {}, f: { vsvc: 'all', vq: '' }, loaded: false }
+const TEXTS = new Map()
+
+const $ = (s, r = document) => r.querySelector(s)
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const safeUrl = (u) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '')
+const svcKey = (s) => { s = String(s || '').toLowerCase(); return s === 'billing' ? 'accounts' : s }
+const svcColor = (s) => 'var(--svc-' + (SVC_NAME[svcKey(s)] ? svcKey(s) : 'accounts') + ')'
+const svcLabel = (s) => SVC_NAME[String(s || '').toLowerCase()] || String(s || '')
+const num = (n) => Number(n || 0).toLocaleString('uk-UA')
+const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0)
+const mmss = (s) => { s = Math.round(Number(s) || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }
+const norm = (s) => String(s || '').toLowerCase()
+const chip = (map, key) => { const m = map[key] || ['', key || '—']; return '<span class="chip ' + m[0] + '">' + esc(m[1]) + '</span>' }
+
+/* ---------- Telegram: theme, expand, back button ---------- */
+function applyTheme() {
+  if (!IN_TG) return
+  const p = TG.themeParams || {}
+  const set = (v, c) => { if (c) document.documentElement.style.setProperty(v, c) }
+  document.documentElement.dataset.theme = TG.colorScheme === 'dark' ? 'dark' : 'light'
+  set('--bg', p.secondary_bg_color || p.bg_color); set('--surface', p.section_bg_color || p.bg_color); set('--fg', p.text_color)
+  set('--muted', p.hint_color || p.subtitle_text_color); set('--accent', p.button_color); set('--on-accent', p.button_text_color)
+  set('--accent-ink', p.link_color || p.accent_text_color)
+  try { TG.setHeaderColor && TG.setHeaderColor('secondary_bg_color'); TG.setBackgroundColor && TG.setBackgroundColor('secondary_bg_color') } catch (e) {}
+}
+if (IN_TG) {
+  document.documentElement.classList.add('tg')
+  try { TG.ready(); TG.expand() } catch (e) {}
+  applyTheme()
+  try { TG.onEvent('themeChanged', applyTheme) } catch (e) {}
+  try { TG.BackButton.onClick(() => { if (history.length > 1) history.back(); else location.hash = '#video' }) } catch (e) {}
+}
+function backButton(show) { if (!IN_TG) return; try { show ? TG.BackButton.show() : TG.BackButton.hide() } catch (e) {} }
+function openLink(url) {
+  url = safeUrl(url); if (!url) return
+  if (IN_TG && /^https:\/\/t\.me\//.test(url) && TG.openTelegramLink) { TG.openTelegramLink(url); return }
+  if (IN_TG && TG.openLink) { TG.openLink(url); return }
+  window.open(url, '_blank', 'noopener')
+}
+
+/* ---------- copy ---------- */
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true }, 2600) }
+function selectEl(el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r) }
+function copyText(key, btn) {
+  const text = TEXTS.get(key) || ''
+  const box = document.getElementById('box-' + key)
+  const fail = () => { if (box) selectEl(box); toast('Текст виділено — скопіюйте його') }
+  const ok = () => { const o = btn.textContent; btn.textContent = 'Скопійовано'; setTimeout(() => { btn.textContent = o }, 1500); try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success') } catch (e) {} }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => { if (!legacyCopy(text)) fail(); else ok() }); else if (legacyCopy(text)) ok(); else fail() } catch (e) { fail() }
+}
+function legacyCopy(text) {
+  try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); return r } catch (e) { return false }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]'); if (b) { copyText(b.dataset.copy, b); return }
+  const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openLink(o.dataset.open); return }
+  const img = e.target.closest('.shot img'); if (img) { const lb = $('#lightbox'); lb.querySelector('img').src = img.src; lb.hidden = false }
+})
+$('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true })
+
+/* ---------- reviews ---------- */
+const REVIEW_CHIP = { ok: '<span class="chip ok">✅ Погоджено</span>', fix: '<span class="chip warn">✏️ Правки</span>', none: '<span class="chip">— Не переглянуто</span>' }
+function reviewState(l) { const r = l.review || {}; if (!r.ok && !r.fix) return 'none'; return r.fix > 0 && (r.lastS === 'fix' || r.ok === 0) ? 'fix' : (r.ok > 0 ? 'ok' : 'fix') }
+
+/* ---------- chrome ---------- */
+function renderChrome() {
+  const t = S.meta.totals || {}
+  $('#stamp').innerHTML = 'Оновлено: <b>' + esc(when(S.meta.updatedAt) || '—') + '</b>'
+  $('#t-videos').innerHTML = num(t.videosReady) + '<small>з ' + num(t.lessons) + '</small>'
+  $('#b-videos').style.width = pct(t.videosReady, t.lessons) + '%'
+  let ok = 0, fix = 0, none = 0
+  for (const l of S.lessons) { if (!l.ready) continue; const s = reviewState(l); if (s === 'ok') ok++; else if (s === 'fix') fix++; else none++ }
+  $('#t-review').innerHTML = '<span style="color:var(--ok)"><i class="dot"></i>погоджено ' + ok + '</span><span style="color:var(--warn)"><i class="dot"></i>правки ' + fix + '</span><span style="color:var(--idle)"><i class="dot"></i>не переглянуто ' + none + '</span>'
+  $('#tab-video-n').textContent = S.lessons.length ? String(S.lessons.length) : ''
+}
+function serviceChips(box, items, current, onPick) {
+  const counts = {}
+  for (const it of items) { const k = svcKey(it.service); counts[k] = (counts[k] || 0) + 1 }
+  const opts = [['all', 'Усі', items.length]].concat(SERVICES.filter(([k]) => counts[k]).map(([k, n]) => [k, n, counts[k]]))
+  box.innerHTML = opts.map(([k, n, c]) => '<button type="button" class="chip-btn" data-k="' + k + '" aria-pressed="' + (k === current) + '">' + esc(n) + ' <span class="n">' + c + '</span></button>').join('')
+  box.onclick = (e) => { const b = e.target.closest('button[data-k]'); if (b) onPick(b.dataset.k) }
+}
+
+/* ---------- video list ---------- */
+function renderVideoList() {
+  serviceChips($('#video-svc'), S.lessons, S.f.vsvc, (k) => { S.f.vsvc = k; renderVideoList() })
+  const q = norm(S.f.vq).trim()
+  const list = S.lessons.filter((l) => (S.f.vsvc === 'all' || svcKey(l.service) === S.f.vsvc) &&
+    (!q || (norm(l.title) + ' ' + norm(l.reel && l.reel.hook) + ' ' + norm(l.yt && l.yt.title) + ' ' + l.slug).includes(q)))
+  $('#video-count').textContent = list.length === S.lessons.length ? 'Уроків: ' + list.length : 'Показано ' + list.length + ' з ' + S.lessons.length
+  const grid = $('#video-grid')
+  if (!list.length) { grid.innerHTML = '<p class="empty">Нічого не знайдено. Змініть сервіс або пошук.</p>'; return }
+  grid.innerHTML = list.map((l) => {
+    const thumb = l.cover ? '<div class="thumb"><img loading="lazy" decoding="async" src="' + esc(l.cover) + '" alt="">' + (l.ready && l.sec && l.sec.h ? '<span class="dur">' + mmss(l.sec.h) + '</span>' : '') + '</div>'
+      : '<div class="thumb wip">' + esc((VIDEO_STATUS[l.status] || ['', l.status || 'В роботі'])[1]) + '</div>'
+    return '<a class="card-l" href="#v-' + esc(l.slug) + '">' + thumb + '<div class="card-body"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
+      '<h3>' + esc(l.title) + '</h3><div class="card-foot">' + (l.ready ? REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div></div></a>'
+  }).join('')
+}
+
+/* ---------- lesson ---------- */
+function field(label, text, cls, key) {
+  TEXTS.set(key, text)
+  return '<div class="field"><div class="field-head"><span class="field-label">' + esc(label) + '</span><button type="button" class="btn ghost small" data-copy="' + key + '">Копіювати</button></div>' +
+    '<div class="field-box ' + (cls || '') + '" id="box-' + key + '">' + esc(text) + '</div></div>'
+}
+function renderLesson(slug) {
+  const el = $('#view-lesson')
+  const l = S.lessons.find((x) => x.slug === slug)
+  if (!l) { el.innerHTML = '<a class="back" href="#video">← Усі відео</a><p class="empty">Урок не знайдено.</p>'; return }
+  TEXTS.clear()
+  const u = l.urls || {}
+  const watch = (url, label) => (safeUrl(url) ? '<button type="button" class="btn" data-open="' + esc(url) + '">' + label + '</button>' : '<button type="button" class="btn" disabled>' + label + '</button>')
+  const noLinks = !safeUrl(u.h) && !safeUrl(u.v)
+  const yt = l.yt
+  const ytCard = yt ? '<article class="card"><h3>YouTube</h3>' + field('Назва', yt.title || '', 'title', 'yt-title') + field('Опис', yt.description || '', 'long', 'yt-desc') + field('Теги', (yt.tags || []).join(', '), '', 'yt-tags') + '</article>'
+    : '<article class="card"><h3>YouTube</h3><p class="hint">Назва, опис і теги з’являться, коли відео буде готове.</p></article>'
+  const r = l.reel || {}
+  const reelCard = '<article class="card"><h3>Рілс: TikTok, Instagram, Shorts</h3>' +
+    (r.hook ? field('Хук (перші 2 секунди)', r.hook, 'title', 'reel-hook') : '') +
+    (r.caption ? field('Підпис', r.caption, '', 'reel-caption') : '') +
+    ((r.hashtags || []).length ? field('Хештеги', r.hashtags.join(' '), '', 'reel-tags') : '') +
+    (!r.hook && !r.caption ? '<p class="hint">Підпису для соцмереж поки немає.</p>' : '') + '</article>'
+  const rv = l.review || {}
+  const reviewCard = '<section class="card"><h3>Погодження</h3>' +
+    (l.ready ? '<div class="votes"><span class="chip ok">✅ ' + (rv.ok || 0) + '</span><span class="chip warn">✏️ ' + (rv.fix || 0) + '</span></div>' + 
+      '<p class="hint">Голосують кнопками під публікацією в каналі; тут лише показ.</p>' : '<p class="hint">Погодити можна, коли відео буде готове.</p>') + '</section>'
+  el.innerHTML = '<a class="back" href="#video">← Усі відео</a>' +
+    '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
+    (l.ready ? '<span>16:9 · ' + mmss(l.sec && l.sec.h) + '</span>' + (l.sec && l.sec.v ? '<span>рілс · ' + mmss(l.sec.v) + '</span>' : '') + REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div>' +
+    '<h2>' + esc(l.title) + '</h2></header>' +
+    '<div class="l-grid"><div class="col">' +
+    (l.cover ? '<div class="hero"><img src="' + esc(l.cover) + '" alt="Обкладинка уроку"></div>' : '') +
+    (l.ready ? '<div class="btn-row">' + watch(u.h, '▶ Дивитись 16:9') + watch(u.v, '▶ Дивитись рілс') + '</div>' + (noLinks ? '<p class="hint">Посилання з’являться, коли відео опублікують у каналі.</p>' : '') : '') +
+    reviewCard + '</div><div class="col">' + ytCard + reelCard + '</div></div>'
+}
+
+/* ---------- routing ---------- */
+function route() {
+  const h = location.hash || '#video'
+  const show = (id) => { for (const v of ['view-video', 'view-lesson']) $('#' + v).hidden = v !== id }
+  $('#tab-video').setAttribute('aria-current', /^#(video|v-)/.test(h) || h === '#' ? 'page' : 'false')
+  document.documentElement.classList.toggle('is-detail', /^#v-/.test(h))
+  if (!S.loaded) return
+  if (h.startsWith('#v-')) { renderLesson(decodeURIComponent(h.slice(3))); show('view-lesson'); backButton(true); scrollTo(0, 0) }
+  else { renderVideoList(); show('view-video'); backButton(false) }
+}
+window.addEventListener('hashchange', route)
+$('#video-q').addEventListener('input', (e) => { S.f.vq = e.target.value; renderVideoList() })
+
+fetch('catalog.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json() }).then((d) => {
+  S.meta = d.meta || {}; S.lessons = d.lessons || []; S.loaded = true
+  $('#notice').hidden = true; renderChrome(); route()
+}).catch(() => { $('#notice').textContent = 'Не вдалося завантажити дані. Оновіть сторінку трохи пізніше.' })
+route()
+</script>
+</body>
+</html>
