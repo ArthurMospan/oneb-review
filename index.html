@@ -12,9 +12,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-/* Telegram Mini App «Медіатека OneB»: lessons with their YouTube / reel texts and the wiki articles with old → new screenshots.
-   Data: catalog.json (tools/media/miniapp-build.mjs). Inside Telegram the colours come from Telegram.WebApp.themeParams;
-   in a plain browser the OneB palette (light / dark) is used. */
+/* Telegram Mini App «Медіатека OneB»: lessons with their YouTube / reel texts (catalog.json, public) and the help-centre articles
+   with old → new screenshots (p/a.bin + p/i/*.bin, AES-256-GCM; the key comes in ?k= from the bot's menu button for channel
+   members and is kept in localStorage). Built by tools/media/miniapp-build.mjs. Inside Telegram the colours come from
+   Telegram.WebApp.themeParams; in a plain browser the OneB palette (light / dark) is used. */
 :root {
   --bg: #f6f8ff; --surface: #ffffff; --surface-2: #eef3fd; --fg: #141b2d; --muted: #5b6579; --line: #e1e7f3;
   --accent: #4089e0; --accent-press: #256dc3; --accent-soft: #e7effc; --accent-ink: #2f6bcf; --on-accent: #ffffff;
@@ -42,7 +43,8 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -.01em; tex
 button, input, select { font: inherit; color: inherit }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
-.wrap { max-width: 1180px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 18px }
+.ico { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: -3px }
+.wrap { max-width: 1180px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) }
 
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px }
 .brand { display: flex; gap: 12px; align-items: center; min-width: 0 }
@@ -51,30 +53,35 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .stamp { margin: 0; font: 600 12.5px var(--display); color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-variant-numeric: tabular-nums }
 .stamp b { color: var(--fg) }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
-.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 14px; display: grid; gap: 6px; min-width: 0 }
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 14px; display: grid; gap: 6px; min-width: 0; align-content: start }
 .tile-label { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
 .tile-value { font: 700 24px/1.1 var(--display); font-variant-numeric: tabular-nums }
 .tile-value small { font: 600 13px var(--display); color: var(--muted); margin-left: 4px }
 .bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit }
-.split { display: flex; gap: 10px; flex-wrap: wrap; font: 600 13px var(--display); font-variant-numeric: tabular-nums }
+.split { display: flex; gap: 6px 12px; flex-wrap: wrap; font: 600 13px var(--display); font-variant-numeric: tabular-nums }
 .split span { display: inline-flex; align-items: center; gap: 6px }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto }
-.tabs a { font: 600 15px var(--display); color: var(--muted); text-decoration: none; padding: 9px 12px 11px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap }
+.tabs a { font: 600 15px var(--display); color: var(--muted); text-decoration: none; padding: 9px 12px 11px; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px }
 .tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent) }
-.tabs a span { font-weight: 500; margin-left: 4px }
+.tabs a span { font-weight: 500 }
+.tabs .ico { width: 14px; height: 14px; vertical-align: 0; opacity: .8 }
 
-.toolbar { display: grid; gap: 10px }
+.toolbar { display: grid; gap: 10px; min-width: 0 }
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none }
 .chips::-webkit-scrollbar { display: none }
 .chip-btn { flex: none; font: 600 13px var(--display); border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; cursor: pointer; display: inline-flex; gap: 6px }
 .chip-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent) }
 .chip-btn .n { font-weight: 500; opacity: .75 }
+.tool-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px }
+.tool-row .search { grid-column: 1 / -1 }
 .search input { width: 100%; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 12px; font-size: 16px }
-.count { margin: 0; color: var(--muted); font-size: 13px }
+.tool-row select { width: 100%; min-width: 0; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 10px; font-size: 16px; cursor: pointer }
+.count { margin: 0; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent-ink); font: 600 13px var(--display); cursor: pointer }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px }
 .card-l { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-decoration: none; color: inherit; display: grid; grid-template-rows: auto 1fr; min-width: 0 }
@@ -83,9 +90,12 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block }
 .thumb .dur { position: absolute; right: 8px; bottom: 8px; background: rgba(10, 14, 24, .78); color: #fff; font: 600 12px var(--display); padding: 2px 7px; border-radius: 6px; font-variant-numeric: tabular-nums }
 .thumb.wip { display: grid; place-items: center; text-align: center; padding: 14px; color: var(--muted); font: 600 13px var(--display); background: repeating-linear-gradient(135deg, var(--surface-2) 0 10px, var(--surface) 10px 20px) }
-.card-body { padding: 11px 13px 13px; display: grid; gap: 7px; align-content: start }
+.card-body { padding: 11px 13px 13px; display: grid; gap: 7px; align-content: start; min-width: 0 }
 .card-body h3 { font-size: 15px; font-weight: 600; line-height: 1.35 }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.c-art { display: flex; gap: 5px; align-items: center; min-width: 0; color: var(--muted); font: 500 12px/1.3 var(--display) }
+.c-art .ico { width: 13px; height: 13px; vertical-align: 0 }
+.c-art > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 .svc { font: 600 12px var(--display); color: var(--svc, var(--muted)); display: inline-flex; align-items: center; gap: 6px }
 .svc::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: currentColor }
 .chip { font: 600 12px var(--display); border-radius: 999px; padding: 3px 9px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; background: var(--idle-soft); color: var(--idle) }
@@ -93,15 +103,15 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .chip.warn { background: var(--warn-soft); color: var(--warn) }
 .chip.info { background: var(--accent-soft); color: var(--accent-ink) }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font: 600 14.5px var(--display); cursor: pointer; text-decoration: none; background: var(--accent); color: var(--on-accent) }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border-radius: 10px; border: 1px solid transparent; font: 600 14.5px var(--display); cursor: pointer; text-decoration: none; background: var(--accent); color: var(--on-accent); white-space: nowrap }
 .btn:active { background: var(--accent-press) }
 .btn.soft { background: var(--accent-soft); color: var(--accent-ink) }
 .btn.ghost { background: var(--surface); color: var(--fg); border-color: var(--line) }
 .btn.small { min-height: 34px; padding: 0 11px; font-size: 13px; border-radius: 8px }
 .btn[disabled] { opacity: .5; cursor: default }
 
-.detail { display: grid; gap: 16px }
-.is-detail .tiles, .is-detail .tabs { display: none }
+.detail { display: grid; gap: 16px; min-width: 0 }
+.is-detail #tiles-video, .is-detail #tiles-art, .is-detail .tabs { display: none !important }
 .back { font: 600 14px var(--display); text-decoration: none; color: var(--accent-ink); justify-self: start; padding: 4px 0 }
 .tg .back { display: none }
 .d-head { display: grid; gap: 8px }
@@ -112,7 +122,7 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
 .l-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start }
 .col { display: grid; gap: 14px; min-width: 0 }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; min-width: 0 }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; min-width: 0; align-content: start }
 .card h3 { font-size: 16px; font-weight: 700 }
 .hint { margin: 0; color: var(--muted); font-size: 13px }
 .field { display: grid; gap: 6px; min-width: 0 }
@@ -122,56 +132,139 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .field-box.long { max-height: 280px; overflow: auto }
 .field-box.title { font: 600 15px var(--display) }
 .votes { display: flex; gap: 8px; flex-wrap: wrap }
-.who { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none }
-.who li { border-left: 3px solid var(--line); padding-left: 10px }
-.who li.ok { border-color: var(--ok) } .who li.fix { border-color: var(--warn) }
-.who .line1 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font: 600 13px var(--display) }
-.who time { color: var(--muted); font-weight: 500 }
-.who p { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere }
 
-.alist { display: grid; gap: 10px }
-.arow { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; text-decoration: none; color: inherit; display: grid; gap: 6px }
-.arow h3 { font-size: 15px; font-weight: 600; line-height: 1.35 }
-.arow .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--muted); font-size: 13px }
-.pairs { display: grid; gap: 14px }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px }
-.pair .arrow { align-self: center; text-align: center; color: var(--muted); font: 700 18px var(--display) }
-.shot { margin: 0; display: grid; gap: 6px; min-width: 0 }
-.shot img { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); display: block; cursor: zoom-in }
+/* lesson → article */
+.art-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px }
+.art-link .badge { width: 38px; height: 38px; border-radius: 10px; background: var(--surface); color: var(--accent-ink); display: grid; place-items: center }
+.art-link .badge .ico { width: 20px; height: 20px; vertical-align: 0 }
+.al-body { display: grid; gap: 3px; min-width: 0 }
+.al-t { margin: 0; font: 600 14.5px/1.4 var(--display); overflow-wrap: anywhere }
+.al-w { margin: 0; font-size: 13.5px; color: var(--fg); overflow-wrap: anywhere }
+.al-w b, .where b { font-family: var(--display); font-weight: 600 }
+.al-lock { margin: 0; font-size: 13px; color: var(--muted) }
+
+/* articles: list */
+.alist { display: grid; gap: 10px; margin-top: 14px; min-width: 0 }
+.ahead { display: none }
+.arow { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 8px 12px; min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "meta state" "title title" "video shots" }
+.a-meta { grid-area: meta; display: flex; gap: 10px; align-items: center; min-width: 0; color: var(--muted); font: 600 12px var(--display); font-variant-numeric: tabular-nums }
+.a-title { grid-area: title; min-width: 0; display: grid; gap: 2px }
+.a-title a { font: 600 15px/1.35 var(--display); color: var(--fg); text-decoration: none; overflow-wrap: anywhere }
+.a-title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit }
+.a-title a:focus-visible { outline: none }
+.a-title a:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px }
+.a-cat { color: var(--muted); font-size: 12.5px }
+.a-state { grid-area: state; justify-self: end; align-self: start }
+.a-video { grid-area: video; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0 }
+.a-video .btn { position: relative; z-index: 1; min-height: 28px; padding: 0 9px; font-size: 12px; border-radius: 999px }
+.a-video .sub { color: var(--muted); font-size: 12px; width: 100% }
+.a-shots { grid-area: shots; justify-self: end; align-self: center; display: grid; gap: 4px; justify-items: end; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap }
+.a-shots b { color: var(--fg); font-family: var(--display) }
+.a-shots .bar { width: 72px; height: 5px }
+.a-shots.full .bar i { background: var(--ok) }
+
+/* articles: detail */
+.a-cards { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start }
+.vc-label { margin: 0; font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.vc-title { margin: 0; font: 700 16px/1.35 var(--display) }
+.vc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.where { margin: 0; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; overflow-wrap: anywhere }
+.facts { margin: 0; display: grid; gap: 10px }
+.facts div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.facts div:last-child { padding-bottom: 0; border-bottom: 0 }
+.facts dt { color: var(--muted); font-size: 13px }
+.facts dd { margin: 0; font: 600 13.5px var(--display); text-align: right; font-variant-numeric: tabular-nums }
+.pairs-sec { display: grid; gap: 12px; min-width: 0 }
+.pairs-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between }
+.pairs-head h3 { font-size: 18px; font-weight: 700 }
+.legend { display: flex; gap: 6px; flex-wrap: wrap }
+.pairs { display: grid; gap: 14px; min-width: 0 }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); grid-template-areas: "head head head" "old arrow new" "note note note"; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-width: 0 }
+.pair-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.pair-n { font: 700 14px var(--display) }
+.pair .arrow { grid-area: arrow; align-self: center; text-align: center; color: var(--muted); font: 700 18px var(--display) }
+.shot { margin: 0; display: grid; gap: 6px; min-width: 0; align-content: start }
+.shot.old { grid-area: old } .shot.new { grid-area: new }
 .shot .tag { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
-.shot .none { border: 1px dashed var(--line); border-radius: 8px; min-height: 90px; display: grid; place-items: center; text-align: center; padding: 12px; color: var(--muted); font: 600 13px var(--display) }
-.pair-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 13px }
+.img-box { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 10); max-height: 72vh; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); overflow: hidden; display: grid; place-items: center }
+.img-box img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in }
+.img-box.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, var(--surface) 50%, transparent 80%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; opacity: .7 }
+@keyframes shimmer { from { background-position: 150% 0 } to { background-position: -50% 0 } }
+.img-retry { border: 0; background: none; color: var(--muted); font: 600 13px var(--display); padding: 12px; cursor: pointer; text-align: center }
+.img-retry b { color: var(--accent-ink) }
+.shot .none { border: 1px dashed var(--line); border-radius: 8px; min-height: 96px; display: grid; place-items: center; text-align: center; padding: 14px; color: var(--muted); font: 600 13px/1.45 var(--display) }
+.pair.keep .shot.new .none { background: var(--warn-soft); color: var(--warn); border-color: transparent }
+.pair.drop .shot.new .none { background: var(--idle-soft); color: var(--idle); border-color: transparent }
+.pair-note { grid-area: note; margin: 0; border-left: 3px solid var(--line); padding: 2px 0 2px 10px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere }
+.pair.keep .pair-note { border-left-color: var(--warn) }
+
+/* articles: locked */
+.lock { max-width: 540px; width: 100%; justify-self: center; margin-top: 6px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 20px 24px; display: grid; gap: 12px; justify-items: center }
+.lock-ico { width: 56px; height: 56px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center }
+.lock-ico .ico { width: 26px; height: 26px; vertical-align: 0 }
+.lock h2 { font-size: 20px; font-weight: 700; max-width: 26ch }
+.lock p { margin: 0; color: var(--muted); max-width: 44ch }
+.lock .btn { min-width: min(240px, 100%); margin-top: 4px }
+.lock .hint { font-size: 12.5px }
+
 .empty, .notice { color: var(--muted); margin: 0; padding: 20px 0 }
 .foot { border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12.5px }
+.foot p { margin: 0 }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font: 600 14px var(--display); max-width: calc(100% - 32px); z-index: 30; text-align: center }
-.lightbox { position: fixed; inset: 0; background: rgba(6, 9, 16, .9); z-index: 40; display: grid; place-items: center; padding: 16px; cursor: zoom-out }
+.lightbox { position: fixed; inset: 0; background: rgba(6, 9, 16, .92); z-index: 40; display: grid; place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px)); cursor: zoom-out }
 .lightbox img { max-height: 100%; max-width: 100%; border-radius: 8px; background: #fff }
 
-@media (max-width: 900px) { .l-grid { grid-template-columns: minmax(0, 1fr) } }
+@media (min-width: 900px) {
+  .tool-row { grid-template-columns: minmax(0, 1fr) 230px 230px }
+  .tool-row .search { grid-column: auto }
+  .alist { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden }
+  .ahead, .arow { display: grid; grid-template-columns: 116px minmax(0, 1fr) 168px 210px 112px; grid-template-areas: "meta title state video shots"; gap: 16px; align-items: center; padding: 12px 16px }
+  .ahead { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding-top: 11px; padding-bottom: 11px }
+  .arow { border: 0; border-top: 1px solid var(--line); border-radius: 0 }
+  .arow:hover { background: var(--surface-2) }
+  .a-meta { flex-direction: column; align-items: flex-start; gap: 3px }
+  .a-state, .a-shots { justify-self: start; align-self: center }
+  .a-shots { justify-items: start }
+}
+@media (max-width: 900px) { .l-grid, .a-cards { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 640px) {
-  .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .tiles .tile:last-child { grid-column: 1 / -1 }
-  .pair { grid-template-columns: minmax(0, 1fr) } .pair .arrow { transform: rotate(90deg) }
+  .tiles { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .tiles .tile:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .pair { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "old" "arrow" "new" "note" } .pair .arrow { transform: rotate(90deg); line-height: 1 }
   .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
   .card-body { padding: 9px 10px 11px } .card-body h3 { font-size: 13.5px }
+  .art-link { grid-template-columns: auto minmax(0, 1fr) } .art-link .btn { grid-column: 1 / -1 }
+  .c-art-t { display: none }
 }
+@media (min-width: 641px) { .shot .none[style] { aspect-ratio: var(--ar); max-height: 72vh } }
 @media (max-width: 360px) { .grid { grid-template-columns: minmax(0, 1fr) } .btn-row { grid-template-columns: minmax(0, 1fr) } }
+@media (prefers-reduced-motion: reduce) { .img-box.loading::after { animation: none } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+</svg>
 <div class="wrap">
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true">1B</span><h1>Медіатека OneB</h1></div>
     <p class="stamp" id="stamp">Оновлено: <b>…</b></p>
   </header>
 
-  <section class="tiles" aria-label="Підсумки">
+  <section class="tiles" id="tiles-video" aria-label="Підсумки відео">
     <div class="tile"><span class="tile-label">Відео готові</span><span class="tile-value" id="t-videos">–</span><div class="bar"><i id="b-videos" style="width:0"></i></div></div>
     <div class="tile"><span class="tile-label">Погодження відео</span><div class="split" id="t-review"></div></div>
+  </section>
+  <section class="tiles" id="tiles-art" aria-label="Підсумки статей" hidden>
+    <div class="tile"><span class="tile-label">До перегляду</span><span class="tile-value" id="t-art">–</span><div class="bar"><i id="b-art" style="width:0"></i></div></div>
+    <div class="tile"><span class="tile-label">Нові скріншоти</span><span class="tile-value" id="t-shots">–</span><div class="bar"><i id="b-shots" style="width:0"></i></div></div>
+    <div class="tile"><span class="tile-label">Відео до статей</span><div class="split" id="t-artvid"></div></div>
   </section>
 
   <nav class="tabs" aria-label="Розділи">
     <a href="#video" id="tab-video">Відео<span id="tab-video-n"></span></a>
-    <a href="#" data-open="https://claude.ai/artifact/WHCNGpeyizD2t7KS81zadq" id="tab-articles">Статті й картинки довідки ↗</a>
+    <a href="#articles" id="tab-articles">Статті<span id="tab-articles-n"></span></a>
   </nav>
 
   <p class="notice" id="notice">Завантажуємо дані…</p>
@@ -179,14 +272,32 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
   <main id="view-video" hidden>
     <div class="toolbar">
       <div class="chips" id="video-svc" role="group" aria-label="Сервіс"></div>
-      <label class="search"><span class="sr">Пошук уроку</span><input id="video-q" type="search" placeholder="Пошук уроку" autocomplete="off"></label>
+      <label class="search"><span class="sr">Пошук уроку</span><input id="video-q" type="search" placeholder="Пошук уроку або № статті" autocomplete="off"></label>
       <p class="count" id="video-count"></p>
     </div>
     <div class="grid" id="video-grid" style="margin-top:14px"></div>
   </main>
   <main id="view-lesson" class="detail" hidden></main>
 
-  <footer class="foot">Голосують за відео кнопками «✅ Погоджено» / «✏️ Потрібні правки» під публікацією в каналі; тут голоси лише показано. Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію.</footer>
+  <main id="view-articles" class="detail" hidden>
+    <div id="art-open" class="toolbar" hidden>
+      <div class="chips" id="art-svc" role="group" aria-label="Сервіс"></div>
+      <div class="tool-row">
+        <label class="search"><span class="sr">Пошук статті</span><input id="art-q" type="search" placeholder="Назва, категорія або № статті" autocomplete="off"></label>
+        <label><span class="sr">Стан статті</span><select id="art-state"></select></label>
+        <label><span class="sr">Відео до статті</span><select id="art-video"></select></label>
+      </div>
+      <p class="count" id="art-count"></p>
+      <div class="alist" id="art-list"></div>
+    </div>
+    <div id="art-closed" hidden></div>
+  </main>
+  <main id="view-article" class="detail" hidden></main>
+
+  <footer class="foot">
+    <p id="foot-video">Голосують за відео кнопками «✅ Погоджено» / «✏️ Потрібні правки» під публікацією в каналі; тут голоси лише показано. Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію.</p>
+    <p id="foot-art" hidden>Скріншоти «було → стане» — для оновлення статей довідки; статтю позначено номером. Статті й картинки зашифровані: їх відкриває кнопка «Медіатека», яку бот дає учасникам каналу.</p>
+  </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="lightbox" id="lightbox" hidden><img alt="Скріншот у повному розмірі"></div>
@@ -195,17 +306,25 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 'use strict'
 const TG = (window.Telegram && window.Telegram.WebApp) || null
 const IN_TG = !!(TG && TG.initData)
-const NL = String.fromCharCode(10)
+const BOT = 'bbbbvideos_bot'
+const KEY_LS = 'oneb-media-k'
 const SERVICES = [['invoice', 'Invoice'], ['finance', 'Finance'], ['staff', 'Staff'], ['warehouse', 'Warehouse'], ['accounts', 'Accounts']]
 const SVC_NAME = { invoice: 'Invoice', finance: 'Finance', staff: 'Staff', warehouse: 'Warehouse', accounts: 'Accounts', billing: 'Billing' }
+const SVC_ORDER = { invoice: 0, finance: 1, staff: 2, warehouse: 3, accounts: 4, billing: 5 }
 const VIDEO_STATUS = {
   'готове': ['ok', 'Готове'], 'у вікі': ['ok', 'У вікі'], 'записано, чекає голосу': ['warn', 'Чекає голосу'],
   'сценарій написано': ['info', 'Сценарій написано'], 'немає сценарію': ['', 'Немає сценарію'], 'пропущено': ['', 'Не потрібне'],
   'рендериться': ['warn', 'Рендериться'], 'в роботі': ['', 'В роботі']
 }
 const STATE = { 'оновлено у вікі': ['ok', 'Оновлено у вікі'], 'готово до перегляду': ['info', 'Готово до перегляду'], 'в роботі': ['warn', 'В роботі'], 'у черзі': ['', 'У черзі'], 'пропущено': ['', 'Пропущено'] }
-const S = { lessons: [], meta: {}, f: { vsvc: 'all', vq: '' }, loaded: false }
+const STATE_ORDER = { 'готово до перегляду': 0, 'в роботі': 1, 'у черзі': 2, 'оновлено у вікі': 3, 'пропущено': 4 }
+const VGROUP = { yes: ['ok', 'Відео: є'], wip: ['warn', 'Відео: готується'], no: ['', 'Відео: не потрібне'] }
+const SHOT = { 'нова готова': ['ok', 'Нова готова'], 'замінено': ['ok', 'Замінено'], 'лишається': ['warn', 'Лишається стара'], 'пропущено': ['', 'Пропущено'] }
+const WHERE_DEFAULT = 'одразу після першого абзацу (вступу)'
+const S = { lessons: [], meta: {}, f: { vsvc: 'all', vq: '', asvc: 'all', aq: '', astate: 'all', avideo: 'all' }, loaded: false }
+const A = { status: 'idle', list: [], byId: new Map(), updatedAt: '', key: null }
 const TEXTS = new Map()
+const SCROLL = {}
 
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -219,6 +338,29 @@ const mmss = (s) => { s = Math.round(Number(s) || 0); return Math.floor(s / 60) 
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }
 const norm = (s) => String(s || '').toLowerCase()
 const chip = (map, key) => { const m = map[key] || ['', key || '—']; return '<span class="chip ' + m[0] + '">' + esc(m[1]) + '</span>' }
+const icon = (id, cls) => '<svg class="ico ' + (cls || '') + '" aria-hidden="true"><use href="#' + id + '"/></svg>'
+const lsGet = (k) => { try { return localStorage.getItem(k) || '' } catch (e) { return '' } }
+const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} }
+const lsDel = (k) => { try { localStorage.removeItem(k) } catch (e) {} }
+
+/* ---------- access key: ?k=<base64url> from the bot's button, then localStorage; the URL is cleaned at once ---------- */
+const URL_KEY = (() => {
+  try {
+    const u = new URL(location.href)
+    const k = u.searchParams.get('k')
+    if (k === null) return ''
+    u.searchParams.delete('k')
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash)
+    return /^[A-Za-z0-9_-]{43}$/.test(k) ? k : ''
+  } catch (e) { return '' }
+})()
+function b64u(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='
+  const bin = atob(s), out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
+}
+function decryptBuf(key, buf) { const u = new Uint8Array(buf); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, key, u.subarray(12)) }
 
 /* ---------- Telegram: theme, expand, back button ---------- */
 function applyTheme() {
@@ -236,7 +378,7 @@ if (IN_TG) {
   try { TG.ready(); TG.expand() } catch (e) {}
   applyTheme()
   try { TG.onEvent('themeChanged', applyTheme) } catch (e) {}
-  try { TG.BackButton.onClick(() => { if (history.length > 1) history.back(); else location.hash = '#video' }) } catch (e) {}
+  try { TG.BackButton.onClick(() => { if (!$('#lightbox').hidden) { closeLightbox(); return } if (history.length > 1) history.back(); else location.hash = /^#a-/.test(location.hash) ? '#articles' : '#video' }) } catch (e) {}
 }
 function backButton(show) { if (!IN_TG) return; try { show ? TG.BackButton.show() : TG.BackButton.hide() } catch (e) {} }
 function openLink(url) {
@@ -259,27 +401,55 @@ function copyText(key, btn) {
 function legacyCopy(text) {
   try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); return r } catch (e) { return false }
 }
+function closeLightbox() { const lb = $('#lightbox'); lb.hidden = true; lb.querySelector('img').removeAttribute('src') }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy]'); if (b) { copyText(b.dataset.copy, b); return }
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openLink(o.dataset.open); return }
-  const img = e.target.closest('.shot img'); if (img) { const lb = $('#lightbox'); lb.querySelector('img').src = img.src; lb.hidden = false }
+  const r = e.target.closest('.img-retry'); if (r) { const box = r.closest('.img-box'); box.classList.add('loading'); r.remove(); enqueue(box); return }
+  const img = e.target.closest('.shot img'); if (img) { const lb = $('#lightbox'); const big = lb.querySelector('img'); big.src = img.src; big.alt = img.alt || 'Скріншот у повному розмірі'; lb.hidden = false }
 })
-$('#lightbox').addEventListener('click', () => { $('#lightbox').hidden = true })
+$('#lightbox').addEventListener('click', closeLightbox)
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lightbox').hidden) closeLightbox() })
 
 /* ---------- reviews ---------- */
 const REVIEW_CHIP = { ok: '<span class="chip ok">✅ Погоджено</span>', fix: '<span class="chip warn">✏️ Правки</span>', none: '<span class="chip">— Не переглянуто</span>' }
 function reviewState(l) { const r = l.review || {}; if (!r.ok && !r.fix) return 'none'; return r.fix > 0 && (r.lastS === 'fix' || r.ok === 0) ? 'fix' : (r.ok > 0 ? 'ok' : 'fix') }
 
+/* ---------- lessons ↔ articles ---------- */
+const lessonBySlug = (slug) => (slug ? S.lessons.find((l) => l.slug === slug) || null : null)
+const articleIds = (l) => [l.articleId].concat(l.moreArticleIds || []).filter((x) => x != null && x !== '')
+const isOpen = () => A.status === 'open'
+function videoGroup(a) {
+  const l = lessonBySlug(a.video && a.video.slug), st = a.video ? a.video.status : ''
+  if (l) return l.ready ? 'yes' : 'wip'
+  if (st === 'пропущено') return 'no'
+  return st === 'готове' || st === 'у вікі' ? 'yes' : 'wip'
+}
+const shotsNew = (a) => (a.shots || []).filter((s) => s.new).length
+const shotsOf = (a) => (a.shots || []).length
+
 /* ---------- chrome ---------- */
 function renderChrome() {
   const t = S.meta.totals || {}
-  $('#stamp').innerHTML = 'Оновлено: <b>' + esc(when(S.meta.updatedAt) || '—') + '</b>'
+  const artTab = /^#(articles|a-)/.test(location.hash)
+  const stamp = artTab && isOpen() ? A.updatedAt : S.meta.updatedAt
+  $('#stamp').innerHTML = 'Оновлено: <b>' + esc(when(stamp) || '—') + '</b>'
   $('#t-videos').innerHTML = num(t.videosReady) + '<small>з ' + num(t.lessons) + '</small>'
   $('#b-videos').style.width = pct(t.videosReady, t.lessons) + '%'
   let ok = 0, fix = 0, none = 0
   for (const l of S.lessons) { if (!l.ready) continue; const s = reviewState(l); if (s === 'ok') ok++; else if (s === 'fix') fix++; else none++ }
   $('#t-review').innerHTML = '<span style="color:var(--ok)"><i class="dot"></i>погоджено ' + ok + '</span><span style="color:var(--warn)"><i class="dot"></i>правки ' + fix + '</span><span style="color:var(--idle)"><i class="dot"></i>не переглянуто ' + none + '</span>'
   $('#tab-video-n').textContent = S.lessons.length ? String(S.lessons.length) : ''
+  $('#tab-articles-n').innerHTML = isOpen() ? esc(String(A.list.length)) : (A.status === 'nokey' || A.status === 'badkey') ? icon('i-lock') : ''
+  $('#tab-articles').setAttribute('aria-label', isOpen() ? 'Статті, ' + A.list.length : (A.status === 'nokey' || A.status === 'badkey') ? 'Статті, доступ лише для учасників каналу' : 'Статті')
+  if (isOpen()) {
+    const L = A.list, rv = L.filter((a) => a.state === 'готово до перегляду').length
+    const shots = L.reduce((n, a) => n + shotsOf(a), 0), fresh = L.reduce((n, a) => n + shotsNew(a), 0)
+    const g = { yes: 0, wip: 0, no: 0 }; for (const a of L) g[videoGroup(a)]++
+    $('#t-art').innerHTML = num(rv) + '<small>з ' + num(L.length) + '</small>'; $('#b-art').style.width = pct(rv, L.length) + '%'
+    $('#t-shots').innerHTML = num(fresh) + '<small>з ' + num(shots) + '</small>'; $('#b-shots').style.width = pct(fresh, shots) + '%'
+    $('#t-artvid').innerHTML = '<span style="color:var(--ok)"><i class="dot"></i>є ' + g.yes + '</span><span style="color:var(--warn)"><i class="dot"></i>готується ' + g.wip + '</span><span style="color:var(--idle)"><i class="dot"></i>не потрібне ' + g.no + '</span>'
+  }
 }
 function serviceChips(box, items, current, onPick) {
   const counts = {}
@@ -290,11 +460,17 @@ function serviceChips(box, items, current, onPick) {
 }
 
 /* ---------- video list ---------- */
+function cardArticle(l) {
+  const id = articleIds(l)[0]
+  if (id == null) return ''
+  const a = isOpen() ? A.byId.get(String(id)) : null
+  return '<p class="c-art" style="margin:0">' + icon('i-doc') + '<span>' + (a ? 'Стаття № ' + esc(id) + '<span class="c-art-t"> · ' + esc(a.title) + '</span>' : 'Для статті № ' + esc(id)) + '</span></p>'
+}
 function renderVideoList() {
   serviceChips($('#video-svc'), S.lessons, S.f.vsvc, (k) => { S.f.vsvc = k; renderVideoList() })
   const q = norm(S.f.vq).trim()
-  const list = S.lessons.filter((l) => (S.f.vsvc === 'all' || svcKey(l.service) === S.f.vsvc) &&
-    (!q || (norm(l.title) + ' ' + norm(l.reel && l.reel.hook) + ' ' + norm(l.yt && l.yt.title) + ' ' + l.slug).includes(q)))
+  const hay = (l) => norm(l.title) + ' ' + norm(l.reel && l.reel.hook) + ' ' + norm(l.yt && l.yt.title) + ' ' + l.slug + ' ' + articleIds(l).map((id) => '№' + id + ' ' + id + ' ' + norm(isOpen() && A.byId.get(String(id)) ? A.byId.get(String(id)).title : '')).join(' ')
+  const list = S.lessons.filter((l) => (S.f.vsvc === 'all' || svcKey(l.service) === S.f.vsvc) && (!q || hay(l).includes(q)))
   $('#video-count').textContent = list.length === S.lessons.length ? 'Уроків: ' + list.length : 'Показано ' + list.length + ' з ' + S.lessons.length
   const grid = $('#video-grid')
   if (!list.length) { grid.innerHTML = '<p class="empty">Нічого не знайдено. Змініть сервіс або пошук.</p>'; return }
@@ -302,7 +478,7 @@ function renderVideoList() {
     const thumb = l.cover ? '<div class="thumb"><img loading="lazy" decoding="async" src="' + esc(l.cover) + '" alt="">' + (l.ready && l.sec && l.sec.h ? '<span class="dur">' + mmss(l.sec.h) + '</span>' : '') + '</div>'
       : '<div class="thumb wip">' + esc((VIDEO_STATUS[l.status] || ['', l.status || 'В роботі'])[1]) + '</div>'
     return '<a class="card-l" href="#v-' + esc(l.slug) + '">' + thumb + '<div class="card-body"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
-      '<h3>' + esc(l.title) + '</h3><div class="card-foot">' + (l.ready ? REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div></div></a>'
+      '<h3>' + esc(l.title) + '</h3>' + cardArticle(l) + '<div class="card-foot">' + (l.ready ? REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div></div></a>'
   }).join('')
 }
 
@@ -312,10 +488,20 @@ function field(label, text, cls, key) {
   return '<div class="field"><div class="field-head"><span class="field-label">' + esc(label) + '</span><button type="button" class="btn ghost small" data-copy="' + key + '">Копіювати</button></div>' +
     '<div class="field-box ' + (cls || '') + '" id="box-' + key + '">' + esc(text) + '</div></div>'
 }
+function articleBanner(l) {
+  return articleIds(l).map((id) => {
+    const a = isOpen() ? A.byId.get(String(id)) : null
+    const body = a
+      ? '<p class="al-t">Для статті довідки № ' + esc(id) + ': «' + esc(a.title) + '»</p><p class="al-w"><b>Куди вставити:</b> ' + esc((a.video && a.video.where) || WHERE_DEFAULT) + '</p>'
+      : '<p class="al-t">Для статті № ' + esc(id) + '</p>' + (A.status === 'nokey' || A.status === 'badkey' ? '<p class="al-lock">Назву статті й місце для відео бачать учасники каналу.</p>' : '')
+    return '<section class="art-link" aria-label="Стаття довідки"><span class="badge">' + icon('i-doc') + '</span><div class="al-body">' + body + '</div>' +
+      '<a class="btn small" href="#a-' + esc(id) + '">Відкрити статтю</a></section>'
+  }).join('')
+}
 function renderLesson(slug) {
   const el = $('#view-lesson')
   const l = S.lessons.find((x) => x.slug === slug)
-  if (!l) { el.innerHTML = '<a class="back" href="#video">← Усі відео</a><p class="empty">Урок не знайдено.</p>'; return }
+  if (!l) { el.innerHTML = '<a class="back" href="#video">← Усі відео</a><p class="empty">' + (S.loaded ? 'Урок не знайдено.' : 'Завантажуємо урок…') + '</p>'; return }
   TEXTS.clear()
   const u = l.urls || {}
   const watch = (url, label) => (safeUrl(url) ? '<button type="button" class="btn" data-open="' + esc(url) + '">' + label + '</button>' : '<button type="button" class="btn" disabled>' + label + '</button>')
@@ -331,36 +517,247 @@ function renderLesson(slug) {
     (!r.hook && !r.caption ? '<p class="hint">Підпису для соцмереж поки немає.</p>' : '') + '</article>'
   const rv = l.review || {}
   const reviewCard = '<section class="card"><h3>Погодження</h3>' +
-    (l.ready ? '<div class="votes"><span class="chip ok">✅ ' + (rv.ok || 0) + '</span><span class="chip warn">✏️ ' + (rv.fix || 0) + '</span></div>' + 
+    (l.ready ? '<div class="votes"><span class="chip ok">✅ ' + (rv.ok || 0) + '</span><span class="chip warn">✏️ ' + (rv.fix || 0) + '</span></div>' +
       '<p class="hint">Голосують кнопками під публікацією в каналі; тут лише показ.</p>' : '<p class="hint">Погодити можна, коли відео буде готове.</p>') + '</section>'
   el.innerHTML = '<a class="back" href="#video">← Усі відео</a>' +
     '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
     (l.ready ? '<span>16:9 · ' + mmss(l.sec && l.sec.h) + '</span>' + (l.sec && l.sec.v ? '<span>рілс · ' + mmss(l.sec.v) + '</span>' : '') + REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div>' +
-    '<h2>' + esc(l.title) + '</h2></header>' +
+    '<h2>' + esc(l.title) + '</h2></header>' + articleBanner(l) +
     '<div class="l-grid"><div class="col">' +
     (l.cover ? '<div class="hero"><img src="' + esc(l.cover) + '" alt="Обкладинка уроку"></div>' : '') +
     (l.ready ? '<div class="btn-row">' + watch(u.h, '▶ Дивитись 16:9') + watch(u.v, '▶ Дивитись рілс') + '</div>' + (noLinks ? '<p class="hint">Посилання з’являться, коли відео опублікують у каналі.</p>' : '') : '') +
     reviewCard + '</div><div class="col">' + ytCard + reelCard + '</div></div>'
 }
 
+/* ---------- articles: list ---------- */
+function fillSelect(sel, label, counts, labels, order, current) {
+  const keys = order.filter((k) => counts[k]).concat(Object.keys(counts).filter((k) => !order.includes(k)))
+  sel.innerHTML = '<option value="all">' + esc(label) + '</option>' + keys.map((k) => '<option value="' + esc(k) + '"' + (k === current ? ' selected' : '') + '>' + esc(labels(k)) + ' · ' + counts[k] + '</option>').join('')
+}
+function filteredArticles() {
+  const f = S.f, q = norm(f.aq).trim().replace(/^№\s*/, '')
+  return A.list.filter((a) => {
+    if (f.asvc !== 'all' && svcKey(a.service) !== f.asvc) return false
+    if (f.astate !== 'all' && a.state !== f.astate) return false
+    if (f.avideo !== 'all' && videoGroup(a) !== f.avideo) return false
+    if (q) { const l = lessonBySlug(a.video && a.video.slug); if (!(norm(a.title) + ' ' + norm(a.category) + ' ' + a.id + ' ' + norm(l && l.title)).includes(q)) return false }
+    return true
+  }).sort((a, b) => (STATE_ORDER[a.state] ?? 9) - (STATE_ORDER[b.state] ?? 9) || (SVC_ORDER[a.service] ?? 9) - (SVC_ORDER[b.service] ?? 9) ||
+    (shotsOf(b) ? 1 : 0) - (shotsOf(a) ? 1 : 0) || String(a.category).localeCompare(String(b.category), 'uk') || a.id - b.id)
+}
+function videoCell(a) {
+  const g = videoGroup(a), l = lessonBySlug(a.video && a.video.slug)
+  const sub = g === 'wip' ? (l ? (VIDEO_STATUS[l.status] || ['', l.status])[1] : (VIDEO_STATUS[a.video.status] || ['', a.video.status])[1]) : ''
+  return chip(VGROUP, g) + (l ? '<a class="btn ghost" href="#v-' + esc(l.slug) + '" aria-label="Урок до статті № ' + esc(a.id) + '">▶ Урок</a>' : '') +
+    (sub && sub !== 'В роботі' ? '<span class="sub">' + esc(sub) + '</span>' : '')
+}
+function shotsCell(a) {
+  const n = shotsOf(a), fresh = shotsNew(a)
+  if (!n) return '<span>без скріншотів</span>'
+  return '<span>нових <b>' + fresh + '</b> з ' + n + '</span><span class="bar"><i style="width:' + pct(fresh, n) + '%"></i></span>'
+}
+function renderArticlesList() {
+  const L = A.list
+  serviceChips($('#art-svc'), L, S.f.asvc, (k) => { S.f.asvc = k; renderArticlesList() })
+  const sc = {}, vc = {}
+  for (const a of L) { sc[a.state] = (sc[a.state] || 0) + 1; const g = videoGroup(a); vc[g] = (vc[g] || 0) + 1 }
+  fillSelect($('#art-state'), 'Будь-який стан', sc, (k) => (STATE[k] || ['', k])[1], Object.keys(STATE_ORDER), S.f.astate)
+  fillSelect($('#art-video'), 'Будь-яке відео', vc, (k) => VGROUP[k][1], ['yes', 'wip', 'no'], S.f.avideo)
+  const list = filteredArticles()
+  const filtered = S.f.asvc !== 'all' || S.f.astate !== 'all' || S.f.avideo !== 'all' || S.f.aq.trim()
+  $('#art-count').innerHTML = '<span>' + (list.length === L.length ? 'Статей: ' + list.length : 'Показано ' + list.length + ' з ' + L.length) + '</span>' +
+    (filtered ? '<button type="button" class="linkbtn" id="art-reset">Скинути фільтри</button>' : '')
+  const box = $('#art-list')
+  if (!list.length) { box.innerHTML = '<p class="empty" style="padding:20px 16px">За цими фільтрами статей немає.</p>'; return }
+  box.innerHTML = '<div class="ahead" aria-hidden="true"><span>Сервіс</span><span>Стаття</span><span>Стан</span><span>Відео</span><span>Скріншоти</span></div>' +
+    list.map((a) => '<div class="arow">' +
+      '<div class="a-meta"><span class="svc" style="--svc:' + svcColor(a.service) + '">' + esc(svcLabel(a.service)) + '</span><span>№' + esc(a.id) + '</span></div>' +
+      '<div class="a-title"><a href="#a-' + esc(a.id) + '">' + esc(a.title) + '</a>' + (a.category ? '<span class="a-cat">' + esc(a.category) + '</span>' : '') + '</div>' +
+      '<div class="a-state">' + chip(STATE, a.state) + '</div>' +
+      '<div class="a-video">' + videoCell(a) + '</div>' +
+      '<div class="a-shots' + (shotsOf(a) && shotsNew(a) === shotsOf(a) ? ' full' : '') + '">' + shotsCell(a) + '</div></div>').join('')
+}
+function renderArticlesTab() {
+  const open = isOpen()
+  $('#art-open').hidden = !open
+  $('#art-closed').hidden = open
+  if (open) { renderArticlesList(); return }
+  $('#art-closed').innerHTML = closedHtml()
+}
+function closedHtml() {
+  if (A.status === 'loading' || A.status === 'idle') return '<p class="notice">Відкриваємо статті…</p>'
+  if (A.status === 'error') return '<section class="lock"><h2>Не вдалося завантажити статті</h2><p>Перевірте з’єднання й спробуйте ще раз.</p><button type="button" class="btn art-retry">Спробувати ще раз</button></section>'
+  if (A.status === 'unsupported') return '<section class="lock"><span class="lock-ico">' + icon('i-lock') + '</span><h2>Цей браузер не відкриває статті</h2><p>Відкрийте медіатеку з бота @' + BOT + ' у Telegram або в сучасному браузері.</p></section>'
+  return '<section class="lock"><span class="lock-ico">' + icon('i-lock') + '</span><h2>Статті доступні лише учасникам каналу</h2>' +
+    '<p>Відкрийте бота @' + BOT + ', натисніть «Старт» — і кнопка «Медіатека» відкриє все.</p>' +
+    '<button type="button" class="btn" data-open="https://t.me/' + BOT + '">Відкрити бота @' + BOT + '</button>' +
+    '<p class="hint">' + (A.status === 'badkey' ? 'Збережений доступ більше не діє — після «Старт» кнопка «Медіатека» оновиться.' : 'Якщо бот уже відкритий, надішліть йому /start.') + '</p></section>'
+}
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'art-state') { S.f.astate = e.target.value; renderArticlesList() }
+  if (e.target.id === 'art-video') { S.f.avideo = e.target.value; renderArticlesList() }
+})
+document.addEventListener('click', (e) => {
+  if (e.target.closest('#art-reset')) { S.f.asvc = 'all'; S.f.astate = 'all'; S.f.avideo = 'all'; S.f.aq = ''; $('#art-q').value = ''; renderArticlesList() }
+  if (e.target.closest(".art-retry")) loadArticles()
+})
+
+/* ---------- articles: screenshots, decrypted on demand (lazy, 3 at a time) ---------- */
+const IMG = new Map()
+const QUEUE = []
+let active = 0
+function fetchImg(f) {
+  if (IMG.has(f)) return IMG.get(f)
+  const p = (async () => {
+    if (!/^[0-9a-f]{24}$/.test(f)) throw new Error('name')
+    const r = await fetch('p/i/' + f + '.bin')
+    if (!r.ok) throw new Error(String(r.status))
+    const plain = await decryptBuf(A.key, await r.arrayBuffer())
+    return URL.createObjectURL(new Blob([plain], { type: 'image/webp' }))
+  })()
+  IMG.set(f, p)
+  p.catch(() => IMG.delete(f))
+  return p
+}
+function resetImages() { for (const p of IMG.values()) p.then((u) => URL.revokeObjectURL(u), () => {}); IMG.clear(); QUEUE.length = 0 }
+function pump() {
+  while (active < 3 && QUEUE.length) {
+    const box = QUEUE.shift()
+    if (!box.isConnected) continue
+    active++
+    fetchImg(box.dataset.f).then((url) => {
+      if (!box.isConnected) return
+      const img = new Image(); img.decoding = 'async'; img.alt = box.dataset.alt || ''
+      img.onload = () => box.classList.remove('loading')
+      img.onerror = () => imgFail(box)
+      img.src = url; box.replaceChildren(img)
+    }, () => imgFail(box)).finally(() => { active--; pump() })
+  }
+}
+function imgFail(box) { box.classList.remove('loading'); box.innerHTML = '<button type="button" class="img-retry">Не вдалося показати скріншот.<br><b>Спробувати ще</b></button>' }
+function enqueue(box) { QUEUE.push(box); pump() }
+const IO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { IO.unobserve(e.target); enqueue(e.target) } }, { rootMargin: '800px 0px' }) : null
+
+/* ---------- articles: detail ---------- */
+function imgBox(img, alt) {
+  if (!img || !img.f) return ''
+  const st = img.w && img.h ? '--ar:' + img.w + ' / ' + img.h + ';max-width:' + img.w + 'px' : ''
+  return '<div class="img-box loading" data-f="' + esc(img.f) + '" data-alt="' + esc(alt) + '" style="' + st + '"></div>'
+}
+function pairHtml(s) {
+  const st = SHOT[s.s] || ['', s.s || '—']
+  const kind = s.s === 'лишається' ? 'keep' : s.s === 'пропущено' ? 'drop' : 'new'
+  const left = imgBox(s.old, 'Було, кадр ' + s.n) || '<div class="none">Раніше тут скріншота не було</div>'
+  const noneText = s.s === 'лишається' ? 'Нового скріншота не буде — у статті лишається старий' : s.s === 'пропущено' ? 'Кадр прибрано зі статті — нового не буде' : 'Нового скріншота ще немає'
+  const noneStyle = s.old && s.old.w >= 300 && s.old.h ? ' style="--ar:' + s.old.w + ' / ' + s.old.h + ';max-width:' + s.old.w + 'px"' : ''
+  const right = imgBox(s.new, 'Стане, кадр ' + s.n) || '<div class="none"' + noneStyle + '>' + noneText + '</div>'
+  const rtag = s.new ? 'Стане' : s.s === 'лишається' ? 'Лишається' : s.s === 'пропущено' ? 'Прибрано' : 'Стане'
+  return '<article class="pair ' + kind + '"><header class="pair-head"><span class="pair-n">Кадр ' + esc(s.n) + '</span><span class="chip ' + st[0] + '">' + esc(st[1]) + '</span></header>' +
+    '<figure class="shot old"><figcaption class="tag">Було</figcaption>' + left + '</figure><span class="arrow" aria-hidden="true">→</span>' +
+    '<figure class="shot new"><figcaption class="tag">' + rtag + '</figcaption>' + right + '</figure>' +
+    (s.note ? '<p class="pair-note">' + esc(s.note) + '</p>' : '') + '</article>'
+}
+function videoCard(a) {
+  const v = a.video || {}, l = lessonBySlug(v.slug), g = videoGroup(a)
+  let body
+  if (l) {
+    body = '<p class="vc-label">Відео до цієї статті</p><p class="vc-title">' + esc(l.title) + '</p>' +
+      '<div class="vc-row">' + (l.ready ? '<span class="chip ok">Готове</span>' + (l.sec && l.sec.h ? '<span class="hint">16:9 · ' + mmss(l.sec.h) + '</span>' : '') : chip(VIDEO_STATUS, l.status) + '<span class="hint">ще готується</span>') + '</div>' +
+      '<p class="where"><b>Куди вставити:</b> ' + esc(v.where || WHERE_DEFAULT) + '</p>' +
+      '<div class="vc-row"><a class="btn" href="#v-' + esc(l.slug) + '">▶ Відкрити урок</a></div>'
+  } else if (g === 'no') {
+    body = '<p class="vc-label">Відео до цієї статті</p><p class="vc-title">Відео не потрібне</p>' + (v.reason ? '<p class="hint">' + esc(v.reason) + '</p>' : '')
+  } else {
+    body = '<p class="vc-label">Відео до цієї статті</p><p class="vc-title">' + (g === 'yes' ? 'Відео готове' : 'Відео ще готується') + '</p>' +
+      '<div class="vc-row">' + chip(VIDEO_STATUS, v.status) + '</div>' + (v.reason ? '<p class="hint">' + esc(v.reason) + '</p>' : '')
+  }
+  return '<section class="card">' + body + '</section>'
+}
+function renderArticle(id) {
+  const el = $('#view-article')
+  if (!isOpen()) { el.dataset.id = ''; el.innerHTML = '<a class="back" href="#articles">← Усі статті</a>' + closedHtml(); return }
+  const a = A.byId.get(String(id))
+  if (!a) { el.dataset.id = ''; el.innerHTML = '<a class="back" href="#articles">← Усі статті</a><p class="empty">Статтю № ' + esc(id) + ' не знайдено.</p>'; return }
+  if (el.dataset.id !== String(a.id)) resetImages()
+  el.dataset.id = String(a.id)
+  const shots = a.shots || [], n = shots.length, fresh = shotsNew(a)
+  const keep = shots.filter((s) => s.s === 'лишається').length, drop = shots.filter((s) => s.s === 'пропущено').length
+  const facts = '<section class="card"><h3>Стан статті</h3><dl class="facts">' +
+    '<div><dt>Стан</dt><dd>' + chip(STATE, a.state) + '</dd></div>' +
+    '<div><dt>Текст</dt><dd>' + (a.draft ? 'чернетку оновленого тексту готово' : 'чернетки ще немає') + '</dd></div>' +
+    '<div><dt>Скріншоти</dt><dd>' + (n ? 'нових ' + fresh + ' з ' + n : 'немає') + '</dd></div>' +
+    (keep ? '<div><dt>Лишаються старі</dt><dd>' + keep + '</dd></div>' : '') + (drop ? '<div><dt>Прибрано зі статті</dt><dd>' + drop + '</dd></div>' : '') + '</dl></section>'
+  const legend = n ? '<div class="legend"><span class="chip ok">нових ' + fresh + '</span>' + (keep ? '<span class="chip warn">лишається ' + keep + '</span>' : '') + (drop ? '<span class="chip">пропущено ' + drop + '</span>' : '') + '</div>' : ''
+  el.innerHTML = '<a class="back" href="#articles">← Усі статті</a>' +
+    '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(a.service) + '">' + esc(svcLabel(a.service)) + '</span><span>Стаття № ' + esc(a.id) + '</span>' +
+    (a.category ? '<span>' + esc(a.category) + '</span>' : '') + chip(STATE, a.state) + '</div><h2>' + esc(a.title) + '</h2></header>' +
+    '<div class="a-cards">' + videoCard(a) + facts + '</div>' +
+    '<section class="pairs-sec"><div class="pairs-head"><h3>Скріншоти: було → стане</h3>' + legend + '</div>' +
+    (n ? '<div class="pairs">' + shots.map(pairHtml).join('') + '</div>' : '<section class="card"><p class="hint">У цій статті скріншотів немає.</p></section>') + '</section>'
+  el.querySelectorAll('.img-box[data-f]').forEach((b) => (IO ? IO.observe(b) : enqueue(b)))
+}
+
 /* ---------- routing ---------- */
+let lastView = ''
+function viewOf(h) { return h.startsWith('#v-') ? 'lesson' : h.startsWith('#a-') ? 'article' : h === '#articles' ? 'articles' : 'video' }
 function route() {
   const h = location.hash || '#video'
-  const show = (id) => { for (const v of ['view-video', 'view-lesson']) $('#' + v).hidden = v !== id }
-  $('#tab-video').setAttribute('aria-current', /^#(video|v-)/.test(h) || h === '#' ? 'page' : 'false')
-  document.documentElement.classList.toggle('is-detail', /^#v-/.test(h))
-  if (!S.loaded) return
-  if (h.startsWith('#v-')) { renderLesson(decodeURIComponent(h.slice(3))); show('view-lesson'); backButton(true); scrollTo(0, 0) }
-  else { renderVideoList(); show('view-video'); backButton(false) }
+  const view = viewOf(h)
+  const art = view === 'articles' || view === 'article'
+  if (lastView && lastView !== view && (lastView === 'video' || lastView === 'articles')) SCROLL[lastView] = scrollY
+  const views = { video: 'view-video', lesson: 'view-lesson', articles: 'view-articles', article: 'view-article' }
+  $('#tab-video').setAttribute('aria-current', art ? 'false' : 'page')
+  $('#tab-articles').setAttribute('aria-current', art ? 'page' : 'false')
+  document.documentElement.classList.toggle('is-detail', view === 'lesson' || view === 'article')
+  $('#tiles-video').hidden = art
+  $('#tiles-art').hidden = !art || !isOpen()
+  $('#foot-video').hidden = art; $('#foot-art').hidden = !art
+  if (!art && !S.loaded) return
+  $('#notice').hidden = true
+  for (const v of Object.values(views)) $('#' + v).hidden = v !== views[view]
+  renderChrome()
+  if (view === 'lesson') renderLesson(decodeURIComponent(h.slice(3)))
+  else if (view === 'article') renderArticle(decodeURIComponent(h.slice(3)))
+  else if (view === 'articles') renderArticlesTab()
+  else renderVideoList()
+  backButton(view === 'lesson' || view === 'article')
+  if (view !== lastView) {
+    if (view === 'lesson' || view === 'article') scrollTo(0, 0)
+    else if (lastView === 'lesson' || lastView === 'article') scrollTo(0, SCROLL[view] || 0)
+  }
+  lastView = view
 }
+try { history.scrollRestoration = 'manual' } catch (e) {}
 window.addEventListener('hashchange', route)
 $('#video-q').addEventListener('input', (e) => { S.f.vq = e.target.value; renderVideoList() })
+$('#art-q').addEventListener('input', (e) => { S.f.aq = e.target.value; renderArticlesList() })
 
+/* ---------- data ---------- */
+async function loadArticles() {
+  const stored = lsGet(KEY_LS)
+  const cands = [URL_KEY, stored].filter((k, i, all) => k && all.indexOf(k) === i)
+  if (!cands.length) { A.status = 'nokey'; route(); return }
+  if (!(window.crypto && crypto.subtle)) { A.status = 'unsupported'; route(); return }
+  A.status = 'loading'; route()
+  let buf
+  try { const r = await fetch('p/a.bin', { cache: 'no-cache' }); if (!r.ok) throw new Error(String(r.status)); buf = await r.arrayBuffer() } catch (e) { A.status = 'error'; route(); return }
+  for (const k of cands) {
+    try {
+      const key = await crypto.subtle.importKey('raw', b64u(k), 'AES-GCM', false, ['decrypt'])
+      const d = JSON.parse(new TextDecoder().decode(await decryptBuf(key, buf)))
+      A.key = key; A.list = d.articles || []; A.updatedAt = d.updatedAt || ''; A.byId = new Map(A.list.map((a) => [String(a.id), a])); A.status = 'open'
+      if (k !== stored) lsSet(KEY_LS, k)
+      route(); return
+    } catch (e) { if (k === stored) lsDel(KEY_LS) }
+  }
+  A.status = 'badkey'; route()
+}
 fetch('catalog.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json() }).then((d) => {
   S.meta = d.meta || {}; S.lessons = d.lessons || []; S.loaded = true
-  $('#notice').hidden = true; renderChrome(); route()
+  route()
 }).catch(() => { $('#notice').textContent = 'Не вдалося завантажити дані. Оновіть сторінку трохи пізніше.' })
 route()
+loadArticles()
 </script>
 </body>
 </html>
