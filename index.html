@@ -180,24 +180,75 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .pairs-head h3 { font-size: 18px; font-weight: 700 }
 .legend { display: flex; gap: 6px; flex-wrap: wrap }
 .pairs { display: grid; gap: 14px; min-width: 0 }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); grid-template-areas: "head head head" "old arrow new" "note note note"; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-width: 0 }
-.pair-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.pair { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-width: 0 }
+.pair-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0 }
+.pair-head > span { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0 }
 .pair-n { font: 700 14px var(--display) }
-.pair .arrow { grid-area: arrow; align-self: center; text-align: center; color: var(--muted); font: 700 18px var(--display) }
+.zoom { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); display: grid; place-items: center; cursor: pointer }
+.zoom .ico { width: 16px; height: 16px; vertical-align: 0 }
+.zoom:active { background: var(--surface-2) }
 .shot { margin: 0; display: grid; gap: 6px; min-width: 0; align-content: start }
-.shot.old { grid-area: old } .shot.new { grid-area: new }
-.shot .tag { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
 .img-box { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 10); max-height: 72vh; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); overflow: hidden; display: grid; place-items: center }
 .img-box img { width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in }
-.img-box.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, var(--surface) 50%, transparent 80%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; opacity: .7 }
+.img-box.loading::after, .cmp-layer.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, var(--surface) 50%, transparent 80%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; opacity: .7 }
 @keyframes shimmer { from { background-position: 150% 0 } to { background-position: -50% 0 } }
-.img-retry { border: 0; background: none; color: var(--muted); font: 600 13px var(--display); padding: 12px; cursor: pointer; text-align: center }
-.img-retry b { color: var(--accent-ink) }
-.shot .none { border: 1px dashed var(--line); border-radius: 8px; min-height: 96px; display: grid; place-items: center; text-align: center; padding: 14px; color: var(--muted); font: 600 13px/1.45 var(--display) }
-.pair.keep .shot.new .none { background: var(--warn-soft); color: var(--warn); border-color: transparent }
-.pair.drop .shot.new .none { background: var(--idle-soft); color: var(--idle); border-color: transparent }
-.pair-note { grid-area: note; margin: 0; border-left: 3px solid var(--line); padding: 2px 0 2px 10px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere }
+.img-retry, .md-retry { border: 0; background: none; color: var(--muted); font: 600 13px var(--display); padding: 12px; cursor: pointer; text-align: center }
+.img-retry b, .md-retry b { color: var(--accent-ink) }
+/* before / after: «Було» underneath, «Стало» on top clipped from the left; the box takes the new shot's proportions and the old one
+   is fitted into it (contain), so both stay aligned and nothing is cropped */
+.cmp { --pos: 50%; position: relative; justify-self: center; width: min(100%, var(--w, 100%), calc(72vh * var(--arn, 1.6))); aspect-ratio: var(--ar, 16 / 10); border-radius: 10px; border: 1px solid var(--line); background: var(--bg); overflow: hidden; touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; isolation: isolate }
+.cmp-layer { position: absolute; inset: 0; display: grid; place-items: center }
+.cmp-layer img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none }
+.cmp-new { clip-path: inset(0 0 0 var(--pos)) }
+.cmp-line { position: absolute; z-index: 2; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #4089e0; box-shadow: 0 0 8px rgba(10, 14, 24, .28); pointer-events: none; transition: opacity .2s ease }
+.cmp-handle { position: absolute; z-index: 3; top: 50%; left: var(--pos); width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: #fff; color: #2f6bcf; box-shadow: 0 2px 10px rgba(10, 14, 24, .26), 0 0 0 1px rgba(10, 14, 24, .08); display: grid; place-items: center; touch-action: none; cursor: ew-resize; transition: transform .12s ease, opacity .2s ease }
+.cmp-handle .ico { width: 22px; height: 22px; vertical-align: 0 }
+.cmp-handle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+.cmp.dragging .cmp-handle { transform: scale(1.08) }
+.cmp:not(.ready) .cmp-handle, .cmp:not(.ready) .cmp-line { opacity: 0 }
+.cmp-tag { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 3px 8px; border-radius: 6px; background: rgba(10, 14, 24, .66); color: #fff; font: 600 11px/1.35 var(--display); text-transform: uppercase; letter-spacing: .05em; pointer-events: none; transition: opacity .15s ease }
+.cmp-tag.r { left: auto; right: 10px }
+.cmp.at-l .cmp-tag.l, .cmp.at-r .cmp-tag.r { opacity: 0 }
+.cmp .img-retry { position: absolute; z-index: 4; inset: 0; width: 100%; background: var(--bg) }
+.solo { position: relative; justify-self: center; width: min(100%, var(--w, 100%)) }
+.solo-why { margin: 0; font: 600 13px/1.45 var(--display); color: var(--muted) }
+.pair.keep .solo-why { color: var(--warn) }
+.pair-note { margin: 0; border-left: 3px solid var(--line); padding: 2px 0 2px 10px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere }
 .pair.keep .pair-note { border-left-color: var(--warn) }
+
+/* articles: text «Було / Стало» */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px }
+.seg button { border: 0; background: transparent; border-radius: 8px; min-height: 34px; padding: 0 16px; font: 600 13.5px var(--display); color: var(--muted); cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 3px rgba(20, 27, 45, .14) }
+.md-wrap { min-width: 0 }
+.md-wrap.clamp { max-height: 620px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 110px), transparent); mask-image: linear-gradient(#000 calc(100% - 110px), transparent) }
+.md { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; min-width: 0; max-width: 780px }
+.md > :first-child { margin-top: 0 }
+.md > :last-child { margin-bottom: 0 }
+.md p { margin: 0 0 12px }
+.md h4, .md h5, .md h6 { font-family: var(--display); margin: 22px 0 8px; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance }
+.md h4 { font-size: 18px; font-weight: 700 }
+.md h5 { font-size: 16px; font-weight: 700 }
+.md h6 { font-size: 15px; font-weight: 600 }
+.md ul, .md ol { margin: 0 0 12px; padding-left: 22px }
+.md li { margin: 4px 0 }
+.md li > ul, .md li > ol { margin: 4px 0 0 }
+.md b { font-weight: 600 }
+.md code { font: 13px/1.4 ui-monospace, Consolas, monospace; background: var(--surface-2); border-radius: 5px; padding: 1px 5px }
+.md-pre { margin: 0 0 12px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap }
+.md-quote { margin: 0 0 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 12px }
+.md-hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0 }
+.md-table { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 10px }
+.md-table table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.45 }
+.md-table th, .md-table td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); min-width: 96px }
+.md-table th { font: 600 12.5px/1.4 var(--display); background: var(--surface-2) }
+.md-table tr:last-child td { border-bottom: 0 }
+.md-shot { display: grid; gap: 6px; width: min(100%, 520px, var(--w, 520px)); margin: 6px 0 14px }
+.md-cap { font: 600 11.5px var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .05em }
+.md-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 12px/1.5 var(--display); border-radius: 999px; padding: 1px 9px; background: var(--idle-soft); color: var(--idle); white-space: nowrap }
+.md-chip.info { background: var(--accent-soft); color: var(--accent-ink) }
+.md-more { justify-self: start }
 
 /* articles: locked */
 .lock { max-width: 540px; width: 100%; justify-self: center; margin-top: 6px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px 20px 24px; display: grid; gap: 12px; justify-items: center }
@@ -213,7 +264,13 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .foot p { margin: 0 }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font: 600 14px var(--display); max-width: calc(100% - 32px); z-index: 30; text-align: center }
 .lightbox { position: fixed; inset: 0; background: rgba(6, 9, 16, .92); z-index: 40; display: grid; place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px)); cursor: zoom-out }
-.lightbox img { max-height: 100%; max-width: 100%; border-radius: 8px; background: #fff }
+.lightbox > img { max-height: 100%; max-width: 100%; border-radius: 8px; background: #fff }
+.lb-cmp { display: none; width: 100%; height: 100%; place-items: center; cursor: default }
+.lightbox.is-cmp .lb-cmp { display: grid }
+.lightbox.is-cmp > img { display: none }
+.lb-cmp .cmp { width: min(100%, var(--w, 100%), calc((var(--tg-viewport-stable-height, 100vh) - 96px) * var(--arn, 1.6))); border-color: transparent }
+.lb-close { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer }
+.lb-close .ico { width: 18px; height: 18px; vertical-align: 0 }
 
 @media (min-width: 900px) {
   .tool-row { grid-template-columns: minmax(0, 1fr) 230px 230px }
@@ -230,20 +287,21 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 @media (max-width: 900px) { .l-grid, .a-cards { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 640px) {
   .tiles { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } .tiles .tile:last-child:nth-child(odd) { grid-column: 1 / -1 }
-  .pair { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "old" "arrow" "new" "note" } .pair .arrow { transform: rotate(90deg); line-height: 1 }
   .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
   .card-body { padding: 9px 10px 11px } .card-body h3 { font-size: 13.5px }
   .art-link { grid-template-columns: auto minmax(0, 1fr) } .art-link .btn { grid-column: 1 / -1 }
   .c-art-t { display: none }
 }
-@media (min-width: 641px) { .shot .none[style] { aspect-ratio: var(--ar); max-height: 72vh } }
 @media (max-width: 360px) { .grid { grid-template-columns: minmax(0, 1fr) } .btn-row { grid-template-columns: minmax(0, 1fr) } }
-@media (prefers-reduced-motion: reduce) { .img-box.loading::after { animation: none } }
+@media (prefers-reduced-motion: reduce) { .img-box.loading::after, .cmp-layer.loading::after { animation: none } .cmp-handle, .cmp-line, .cmp-tag { transition: none } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-lr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-5 6 5 6M15 6l5 6-5 6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
 </svg>
 <div class="wrap">
@@ -296,11 +354,11 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 
   <footer class="foot">
     <p id="foot-video">Голосують за відео кнопками «✅ Погоджено» / «✏️ Потрібні правки» під публікацією в каналі; тут голоси лише показано. Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію.</p>
-    <p id="foot-art" hidden>Скріншоти «було → стане» — для оновлення статей довідки; статтю позначено номером. Статті й картинки зашифровані: їх відкриває кнопка «Медіатека», яку бот дає учасникам каналу.</p>
+    <p id="foot-art" hidden>Скріншоти «було → стало» — для оновлення статей довідки; статтю позначено номером. Статті й картинки зашифровані: їх відкриває кнопка «Медіатека», яку бот дає учасникам каналу.</p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<div class="lightbox" id="lightbox" hidden><img alt="Скріншот у повному розмірі"></div>
+<div class="lightbox" id="lightbox" hidden><img alt="Скріншот у повному розмірі"><div class="lb-cmp"></div><button type="button" class="lb-close" aria-label="Закрити"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
 
 <script>
 'use strict'
@@ -401,14 +459,19 @@ function copyText(key, btn) {
 function legacyCopy(text) {
   try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); return r } catch (e) { return false }
 }
-function closeLightbox() { const lb = $('#lightbox'); lb.hidden = true; lb.querySelector('img').removeAttribute('src') }
+function closeLightbox() { const lb = $('#lightbox'); lb.hidden = true; lb.classList.remove('is-cmp'); lb.querySelector('.lb-cmp').replaceChildren(); lb.querySelector('img').removeAttribute('src') }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy]'); if (b) { copyText(b.dataset.copy, b); return }
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openLink(o.dataset.open); return }
-  const r = e.target.closest('.img-retry'); if (r) { const box = r.closest('.img-box'); box.classList.add('loading'); r.remove(); enqueue(box); return }
-  const img = e.target.closest('.shot img'); if (img) { const lb = $('#lightbox'); const big = lb.querySelector('img'); big.src = img.src; big.alt = img.alt || 'Скріншот у повному розмірі'; lb.hidden = false }
+  const r = e.target.closest('.img-retry')
+  if (r) { const c = r.closest('.cmp'), boxes = c ? [...c.querySelectorAll('.cmp-layer[data-failed]')] : [r.closest('[data-f]')]; r.remove(); for (const b of boxes) if (b) { delete b.dataset.failed; b.classList.add('loading'); enqueue(b) } return }
+  const z = e.target.closest('[data-zoom]'); if (z) { const c = z.closest('.pair').querySelector('.cmp'); if (c && c.classList.contains('ready')) openCmp(c); else toast('Скріншоти ще завантажуються'); return }
+  const tv = e.target.closest('[data-tv]'); if (tv) { TV.view = tv.dataset.tv; tv.parentNode.querySelectorAll('[data-tv]').forEach((b) => b.setAttribute('aria-pressed', String(b === tv))); drawText(); return }
+  if (e.target.closest('#md-more')) { TV.open = !TV.open; clampText(); if (!TV.open) $('.md-card').scrollIntoView({ block: 'start' }); return }
+  if (e.target.closest('.md-retry')) { drawText(); return }
+  const img = e.target.closest('.shot img, .md-shot img'); if (img) { const lb = $('#lightbox'); const big = lb.querySelector('img'); big.src = img.src; big.alt = img.alt || 'Скріншот у повному розмірі'; lb.hidden = false }
 })
-$('#lightbox').addEventListener('click', closeLightbox)
+$('#lightbox').addEventListener('click', (e) => { if (e.target.closest('.lb-cmp .cmp')) return; closeLightbox() })
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#lightbox').hidden) closeLightbox() })
 
 /* ---------- reviews ---------- */
@@ -628,13 +691,19 @@ function pump() {
     fetchImg(box.dataset.f).then((url) => {
       if (!box.isConnected) return
       const img = new Image(); img.decoding = 'async'; img.alt = box.dataset.alt || ''
-      img.onload = () => box.classList.remove('loading')
+      img.onload = () => { box.classList.remove('loading'); cmpReady(box) }
       img.onerror = () => imgFail(box)
       img.src = url; box.replaceChildren(img)
     }, () => imgFail(box)).finally(() => { active--; pump() })
   }
 }
-function imgFail(box) { box.classList.remove('loading'); box.innerHTML = '<button type="button" class="img-retry">Не вдалося показати скріншот.<br><b>Спробувати ще</b></button>' }
+const RETRY = '<button type="button" class="img-retry">Не вдалося показати скріншот.<br><b>Спробувати ще</b></button>'
+function imgFail(box) {
+  box.classList.remove('loading')
+  const c = box.closest('.cmp')
+  if (c) { box.dataset.failed = '1'; if (!c.querySelector('.img-retry')) c.insertAdjacentHTML('beforeend', RETRY); return }
+  box.innerHTML = RETRY
+}
 function enqueue(box) { QUEUE.push(box); pump() }
 const IO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { IO.unobserve(e.target); enqueue(e.target) } }, { rootMargin: '800px 0px' }) : null
 
@@ -644,18 +713,251 @@ function imgBox(img, alt) {
   const st = img.w && img.h ? '--ar:' + img.w + ' / ' + img.h + ';max-width:' + img.w + 'px' : ''
   return '<div class="img-box loading" data-f="' + esc(img.f) + '" data-alt="' + esc(alt) + '" style="' + st + '"></div>'
 }
+/* ---------- before / after slider: drag (mouse, touch, pen), tap to jump, ←/→ on the handle ---------- */
+function cmpHtml(s, o, nw) {
+  const w = nw.w || o.w, h = nw.h || o.h
+  const st = w && h ? '--ar:' + w + ' / ' + h + ';--arn:' + (w / h).toFixed(4) + ';--w:' + w + 'px' : ''
+  const layer = (k, img, alt) => '<div class="cmp-layer cmp-' + k + ' loading" data-f="' + esc(img.f) + '" data-alt="' + esc(alt) + '"></div>'
+  return '<div class="cmp" style="' + st + '" data-pos="50">' + layer('old', o, 'Було, кадр ' + s.n) + layer('new', nw, 'Стало, кадр ' + s.n) +
+    '<span class="cmp-line" aria-hidden="true"></span>' +
+    '<div class="cmp-handle" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Кадр ' + esc(s.n) + ': ліворуч було, праворуч стало" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Було 50 %, стало 50 %">' + icon('i-lr') + '</div>' +
+    '<span class="cmp-tag l" aria-hidden="true">Було</span><span class="cmp-tag r" aria-hidden="true">Стало</span></div>'
+}
+function cmpSet(c, p) {
+  p = Math.round(Math.max(0, Math.min(100, p)) * 10) / 10
+  c.dataset.pos = String(p)
+  c.style.setProperty('--pos', p + '%')
+  const h = c.querySelector('.cmp-handle'), r = Math.round(p)
+  if (h) { h.setAttribute('aria-valuenow', String(r)); h.setAttribute('aria-valuetext', 'Було ' + r + ' %, стало ' + (100 - r) + ' %') }
+  c.classList.toggle('at-l', p < 15); c.classList.toggle('at-r', p > 85)
+}
+function cmpReady(box) {
+  const c = box.closest('.cmp')
+  if (c && ![...c.querySelectorAll('.cmp-layer')].some((l) => l.classList.contains('loading') || !l.querySelector('img'))) c.classList.add('ready')
+}
+const cmpAt = (c, x) => { const r = c.getBoundingClientRect(); return r.width ? ((x - r.left) / r.width) * 100 : 50 }
+let DRAG = null
+document.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest && e.target.closest('.cmp')
+  if (!c || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.img-retry')) return
+  const onHandle = !!e.target.closest('.cmp-handle'), touch = e.pointerType === 'touch'
+  // a touch on the picture may still become a vertical scroll: it moves the divider only once it goes sideways (or as a tap)
+  DRAG = { c, id: e.pointerId, x: e.clientX, y: e.clientY, p: Number(c.dataset.pos || 50), on: !touch || onHandle }
+  if (!touch) { e.preventDefault(); if (!onHandle) cmpSet(c, cmpAt(c, e.clientX)); const h = c.querySelector('.cmp-handle'); if (h) h.focus({ preventScroll: true }) }
+  try { c.setPointerCapture(e.pointerId) } catch (x) {}
+  if (DRAG.on) c.classList.add('dragging')
+})
+document.addEventListener('pointermove', (e) => {
+  const d = DRAG
+  if (!d || e.pointerId !== d.id) return
+  if (!d.on) { const dx = Math.abs(e.clientX - d.x), dy = Math.abs(e.clientY - d.y); if (dx > 8 && dx > dy) { d.on = true; d.c.classList.add('dragging') } else return }
+  cmpSet(d.c, cmpAt(d.c, e.clientX))
+})
+function cmpEnd(e) {
+  const d = DRAG
+  if (!d || e.pointerId !== d.id) return
+  DRAG = null; d.c.classList.remove('dragging')
+  if (e.type === 'pointercancel') { if (!d.on) cmpSet(d.c, d.p); return }
+  if (!d.on && Math.abs(e.clientX - d.x) < 8 && Math.abs(e.clientY - d.y) < 8) cmpSet(d.c, cmpAt(d.c, e.clientX))
+}
+document.addEventListener('pointerup', cmpEnd)
+document.addEventListener('pointercancel', cmpEnd)
+document.addEventListener('keydown', (e) => {
+  const h = e.target.closest && e.target.closest('.cmp-handle')
+  if (!h) return
+  const c = h.closest('.cmp'), p = Number(c.dataset.pos || 50), k = e.key
+  const step = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -20, PageUp: 20 }
+  const n = k in step ? p + step[k] : k === 'Home' ? 0 : k === 'End' ? 100 : null
+  if (n === null) return
+  e.preventDefault(); cmpSet(c, n)
+})
+function openCmp(c) {
+  const lb = $('#lightbox'), k = c.cloneNode(true)
+  k.classList.remove('dragging')
+  k.querySelectorAll('[data-f]').forEach((x) => x.removeAttribute('data-f'))
+  lb.querySelector('.lb-cmp').replaceChildren(k)
+  lb.classList.add('is-cmp'); lb.hidden = false
+  const h = k.querySelector('.cmp-handle'); if (h) h.focus({ preventScroll: true })
+}
+
+/* ---------- articles: one screenshot pair ---------- */
 function pairHtml(s) {
   const st = SHOT[s.s] || ['', s.s || '—']
   const kind = s.s === 'лишається' ? 'keep' : s.s === 'пропущено' ? 'drop' : 'new'
-  const left = imgBox(s.old, 'Було, кадр ' + s.n) || '<div class="none">Раніше тут скріншота не було</div>'
-  const noneText = s.s === 'лишається' ? 'Нового скріншота не буде — у статті лишається старий' : s.s === 'пропущено' ? 'Кадр прибрано зі статті — нового не буде' : 'Нового скріншота ще немає'
-  const noneStyle = s.old && s.old.w >= 300 && s.old.h ? ' style="--ar:' + s.old.w + ' / ' + s.old.h + ';max-width:' + s.old.w + 'px"' : ''
-  const right = imgBox(s.new, 'Стане, кадр ' + s.n) || '<div class="none"' + noneStyle + '>' + noneText + '</div>'
-  const rtag = s.new ? 'Стане' : s.s === 'лишається' ? 'Лишається' : s.s === 'пропущено' ? 'Прибрано' : 'Стане'
-  return '<article class="pair ' + kind + '"><header class="pair-head"><span class="pair-n">Кадр ' + esc(s.n) + '</span><span class="chip ' + st[0] + '">' + esc(st[1]) + '</span></header>' +
-    '<figure class="shot old"><figcaption class="tag">Було</figcaption>' + left + '</figure><span class="arrow" aria-hidden="true">→</span>' +
-    '<figure class="shot new"><figcaption class="tag">' + rtag + '</figcaption>' + right + '</figure>' +
-    (s.note ? '<p class="pair-note">' + esc(s.note) + '</p>' : '') + '</article>'
+  const o = s.old && s.old.f ? s.old : null, nw = s.new && s.new.f ? s.new : null
+  let body
+  if (o && nw) body = cmpHtml(s, o, nw)
+  else if (o || nw) {
+    const img = nw || o
+    const tag = nw ? 'Стало' : kind === 'keep' ? 'Без змін' : 'Було'
+    const why = nw ? 'Новий кадр: раніше тут скріншота не було' : kind === 'keep' ? 'Нового скріншота не буде: у статті лишається старий'
+      : kind === 'drop' ? 'Кадр прибирається зі статті, нового не буде' : 'Нового скріншота ще немає'
+    body = '<figure class="shot solo"' + (img.w ? ' style="--w:' + img.w + 'px"' : '') + '>' + imgBox(img, tag + ', кадр ' + s.n) +
+      '<figcaption class="cmp-tag">' + tag + '</figcaption></figure><p class="solo-why">' + why + '</p>'
+  } else body = '<p class="solo-why">Скріншотів цього кадру немає</p>'
+  return '<article class="pair ' + kind + '"><header class="pair-head"><span><span class="pair-n">Кадр ' + esc(s.n) + '</span><span class="chip ' + st[0] + '">' + esc(st[1]) + '</span></span>' +
+    (o && nw ? '<button type="button" class="zoom" data-zoom aria-label="Кадр ' + esc(s.n) + ': порівняти на весь екран">' + icon('i-expand') + '</button>' : '') + '</header>' +
+    body + (s.note ? '<p class="pair-note">' + esc(s.note) + '</p>' : '') + '</article>'
+}
+
+/* ---------- article text: a small Markdown renderer (headings, paragraphs, lists, quotes, tables, bold, links) ---------- */
+const BR = String.fromCharCode(1), M0 = String.fromCharCode(2), M1 = String.fromCharCode(3), NBSP = String.fromCharCode(160)
+const cp = (n) => { try { return String.fromCodePoint(n) } catch (e) { return '' } }
+function mdClean(src) {
+  return String(src || '').replace(/\r\n?/g, '\n')
+    .replace(/<(script|iframe|style|object|video|svg)\b[\s\S]*?<\/\1>/gi, '\n\n{{embed}}\n\n')
+    .replace(/<br\s*\/?>/gi, BR)
+    .replace(/<\/?(?:b|strong)>/gi, '**').replace(/<\/?(?:i|em)>/gi, '*')
+    .replace(/<a\s[^>]*?href=["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi, (m, u, t) => '[' + t + '](' + u + ')')
+    .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+    .replace(/&nbsp;/g, NBSP).replace(/&#x([0-9a-f]+);/gi, (m, h) => cp(parseInt(h, 16))).replace(/&#(\d+);/g, (m, d) => cp(Number(d)))
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+}
+const mdEmph = (h) => h.replace(/\*\*([\s\S]+?)\*\*/g, '<b>$1</b>').replace(/__([^_]+?)__/g, '<b>$1</b>').replace(/\*([^*\s][^*]*?)\*/g, '<em>$1</em>')
+function mdInline(s, ctx) {
+  const keep = [], put = (h) => M0 + (keep.push(h) - 1) + M1
+  s = String(s)
+    .replace(/\\([!-\/:-@\[-`{-~])/g, (m, c) => put(esc(c)))
+    .replace(/!\[([^\]]*)\]\(\s*([^)\s]*)(?:\s+"[^"]*")?\s*\)/g, (m, alt, u) => {
+      const k = /^\{\{img-(\d+)\}\}$/.exec(u)
+      return put(k ? ctx.shot(Number(k[1])) : '<span class="md-chip">картинка' + (alt.trim() ? ': ' + esc(alt.trim()) : '') + '</span>')
+    })
+    .replace(/\{\{img-(\d+)\}\}/g, (m, n) => put(ctx.shot(Number(n))))
+    .replace(/\{\{video\}\}/g, () => put('<span class="md-chip info">▶ Тут буде відео</span>'))
+    .replace(/\{\{embed\}\}/g, () => put('<span class="md-chip">вбудований блок</span>'))
+    .replace(/\{\{[^{}]*\}\}/g, '')
+    .replace(/`([^`]+)`/g, (m, c) => put('<code>' + esc(c) + '</code>'))
+    .replace(/\[([^\]]+)\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)/g, (m, t, u) => put(ctx.link(u, mdEmph(esc(t)))))
+    .replace(/https?:\/\/[^\s<>()\[\]«»"']+[^\s<>()\[\]«»"'.,;:!?]/g, (u) => put(ctx.link(u, esc(u))))
+  s = mdEmph(esc(s)).split(BR).join('<br>')
+  const re = new RegExp(M0 + '(\\d+)' + M1, 'g')
+  for (let i = 0; i < 4 && s.indexOf(M0) >= 0; i++) s = s.replace(re, (m, k) => keep[Number(k)])
+  return s
+}
+function mdList(lines, inl) {
+  const items = []
+  for (const l of lines) {
+    const m = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/.exec(l)
+    if (m) items.push({ ind: m[1].replace(/\t/g, '    ').length, ord: !!m[3], num: Number(m[3]) || 1, text: m[4] })
+    else if (items.length) items[items.length - 1].text += ' ' + l.trim()
+  }
+  let k = 0
+  const build = (ind) => {
+    const first = items[k], tag = first.ord ? 'ol' : 'ul'
+    let h = '<' + tag + (first.ord && first.num > 1 ? ' start="' + first.num + '"' : '') + '>'
+    while (k < items.length && items[k].ind >= ind) {
+      const it = items[k++]
+      h += '<li>' + inl(it.text)
+      if (k < items.length && items[k].ind > it.ind) h += build(items[k].ind)
+      h += '</li>'
+    }
+    return h + '</' + tag + '>'
+  }
+  let h = ''
+  while (k < items.length) h += build(items[k].ind)
+  return h
+}
+function mdTable(rows, inl) {
+  const cells = (r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+  const isSep = (r) => /^[\s|:-]+$/.test(r) && r.indexOf('-') >= 0
+  let head = null, body = rows
+  if (rows.length > 1 && isSep(rows[1])) { head = cells(rows[0]); body = rows.slice(2) }
+  const tr = (cs, tag) => '<tr>' + cs.map((c) => '<' + tag + '>' + inl(c) + '</' + tag + '>').join('') + '</tr>'
+  return '<div class="md-table"><table>' + (head ? '<thead>' + tr(head, 'th') + '</thead>' : '') + '<tbody>' + body.filter((r) => !isSep(r)).map((r) => tr(cells(r), 'td')).join('') + '</tbody></table></div>'
+}
+function md(src, ctx) {
+  const L = mdClean(src).split('\n'), out = [], inl = (t) => mdInline(t, ctx)
+  let para = []
+  const flush = () => {
+    if (!para.length) return
+    const text = para.map((l) => l.replace(/\\$/, BR).replace(/ {2,}$/, BR)).join(' ').trim()
+    const m = /^(?:!\[[^\]]*\]\(\s*)?\{\{img-(\d+)\}\}(?:\s*\))?$/.exec(text)
+    out.push(m ? ctx.shot(Number(m[1])) : '<p>' + inl(text) + '</p>')
+    para = []
+  }
+  for (let i = 0; i < L.length; i++) {
+    const t = L[i].trim()
+    let m
+    if (!t) { flush(); continue }
+    if (/^```/.test(t)) { flush(); const buf = []; while (++i < L.length && !/^```/.test(L[i].trim())) buf.push(L[i]); out.push('<pre class="md-pre">' + esc(buf.join('\n')) + '</pre>'); continue }
+    if ((m = /^(#{1,6})\s+(.*)$/.exec(t))) { flush(); const tag = m[1].length <= 2 ? 'h4' : m[1].length === 3 ? 'h5' : 'h6'; out.push('<' + tag + '>' + inl(m[2].replace(/\s+#+$/, '')) + '</' + tag + '>'); continue }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flush(); out.push('<hr class="md-hr">'); continue }
+    if (/^>/.test(t)) { flush(); const buf = []; while (i < L.length && /^\s*>/.test(L[i])) buf.push(L[i++].replace(/^\s*>\s?/, '')); i--; out.push('<blockquote class="md-quote">' + md(buf.join('\n'), ctx) + '</blockquote>'); continue }
+    if (/^\|/.test(t)) { flush(); const buf = []; while (i < L.length && /^\s*\|/.test(L[i])) buf.push(L[i++]); i--; out.push(mdTable(buf, inl)); continue }
+    if (/^([-*+]|\d+[.)])\s+/.test(t)) {
+      flush(); const buf = []
+      while (i < L.length && (/^\s*([-*+]|\d+[.)])\s+/.test(L[i]) || (L[i].trim() && /^\s{2,}/.test(L[i])))) buf.push(L[i++])
+      i--; out.push(mdList(buf, inl)); continue
+    }
+    para.push(t)
+  }
+  flush()
+  return out.join('')
+}
+
+/* ---------- articles: text «Було / Стало» (p/t/<name>.bin, decrypted when the article opens) ---------- */
+const TXT = new Map()
+const TV = { id: '', view: 'new', open: false }
+function fetchText(f) {
+  if (TXT.has(f)) return TXT.get(f)
+  const p = (async () => {
+    if (!/^[0-9a-f]{24}$/.test(f)) throw new Error('name')
+    const r = await fetch('p/t/' + f + '.bin')
+    if (!r.ok) throw new Error(String(r.status))
+    return JSON.parse(new TextDecoder().decode(await decryptBuf(A.key, await r.arrayBuffer())))
+  })()
+  TXT.set(f, p)
+  p.catch(() => TXT.delete(f))
+  return p
+}
+function mdCtx(a, v) {
+  const shots = a.shots || []
+  return {
+    shot: (n) => {
+      const s = shots.find((x) => Number(x.n) === n)
+      const img = !s ? null : v === 'old' ? s.old : s.new || (s.s === 'лишається' ? s.old : null)
+      if (!img || !img.f) return '<span class="md-chip">кадр ' + n + (s && v === 'new' && s.s === 'пропущено' ? ' · прибрано' : '') + '</span>'
+      return '<span class="md-shot"' + (img.w ? ' style="--w:' + img.w + 'px"' : '') + '><span class="img-box loading" data-f="' + esc(img.f) + '" data-alt="Кадр ' + n + '"' +
+        (img.w && img.h ? ' style="--ar:' + img.w + ' / ' + img.h + '"' : '') + '></span><span class="md-cap">Кадр ' + n + '</span></span>'
+    },
+    link: (u, html) => {
+      const m = /wiki\.oneb\.app\/help\/[^/\s]+\/articles\/(\d+)/.exec(u)
+      if (m) return A.byId.has(m[1]) ? '<a href="#a-' + m[1] + '">' + html + '</a>' : html
+      const url = safeUrl(u)
+      return url && !/wiki\.oneb\.app/.test(url) ? '<a href="' + esc(url) + '" data-open="' + esc(url) + '">' + html + '</a>' : html
+    }
+  }
+}
+function textCard(a) {
+  if (!a.text || !a.text.f) return ''
+  if (TV.id !== String(a.id)) { TV.id = String(a.id); TV.view = 'new'; TV.open = false }
+  const head = a.text.same ? '<span class="chip">Текст без змін</span>'
+    : '<div class="seg" role="group" aria-label="Версія тексту"><button type="button" data-tv="old" aria-pressed="' + (TV.view === 'old') + '">Було</button>' +
+      '<button type="button" data-tv="new" aria-pressed="' + (TV.view !== 'old') + '">Стало</button></div>'
+  return '<section class="card md-card"><div class="card-head"><h3>Текст статті</h3>' + head + '</div>' +
+    '<p class="hint">' + (a.text.same ? 'Текст лишається як у довідці, оновлюються лише скріншоти.' : '«Було» — як зараз у довідці, «Стало» — оновлений текст.') + '</p>' +
+    '<div class="md-wrap" id="md-wrap"><div class="md" id="md-body"><p class="hint">Відкриваємо текст…</p></div></div>' +
+    '<button type="button" class="btn ghost small md-more" id="md-more" hidden>Показати весь текст</button></section>'
+}
+function drawText() {
+  const a = A.byId.get($('#view-article').dataset.id || ''), body = $('#md-body')
+  if (!a || !a.text || !a.text.f || !body) return
+  fetchText(a.text.f).then((t) => {
+    if (!body.isConnected) return
+    const v = t.same || TV.view !== 'old' ? 'new' : 'old'
+    body.innerHTML = md(v === 'old' ? t.old : t.new, mdCtx(a, v)) || '<p class="hint">Текст порожній.</p>'
+    body.querySelectorAll('[data-f]').forEach((b) => (IO ? IO.observe(b) : enqueue(b)))
+    clampText()
+  }, () => { if (body.isConnected) body.innerHTML = '<button type="button" class="md-retry">Не вдалося відкрити текст.<br><b>Спробувати ще</b></button>' })
+}
+function clampText() {
+  const w = $('#md-wrap'), b = $('#md-more'), body = $('#md-body')
+  if (!w || !b || !body) return
+  const long = body.scrollHeight > 700
+  w.classList.toggle('clamp', long && !TV.open)
+  b.hidden = !long
+  b.textContent = TV.open ? 'Згорнути текст' : 'Показати весь текст'
 }
 function videoCard(a) {
   const v = a.video || {}, l = lessonBySlug(v.slug), g = videoGroup(a)
@@ -692,9 +994,12 @@ function renderArticle(id) {
     '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(a.service) + '">' + esc(svcLabel(a.service)) + '</span><span>Стаття № ' + esc(a.id) + '</span>' +
     (a.category ? '<span>' + esc(a.category) + '</span>' : '') + chip(STATE, a.state) + '</div><h2>' + esc(a.title) + '</h2></header>' +
     '<div class="a-cards">' + videoCard(a) + facts + '</div>' +
-    '<section class="pairs-sec"><div class="pairs-head"><h3>Скріншоти: було → стане</h3>' + legend + '</div>' +
-    (n ? '<div class="pairs">' + shots.map(pairHtml).join('') + '</div>' : '<section class="card"><p class="hint">У цій статті скріншотів немає.</p></section>') + '</section>'
-  el.querySelectorAll('.img-box[data-f]').forEach((b) => (IO ? IO.observe(b) : enqueue(b)))
+    '<section class="pairs-sec"><div class="pairs-head"><h3>Скріншоти: було → стало</h3>' + legend + '</div>' +
+    (shots.some((s) => s.old && s.old.f && s.new && s.new.f) ? '<p class="hint">Тягніть ручку або торкніться кадру: ліворуч — як було, праворуч — як стало.</p>' : '') +
+    (n ? '<div class="pairs">' + shots.map(pairHtml).join('') + '</div>' : '<section class="card"><p class="hint">У цій статті скріншотів немає.</p></section>') + '</section>' +
+    textCard(a)
+  el.querySelectorAll('[data-f]').forEach((b) => (IO ? IO.observe(b) : enqueue(b)))
+  if (a.text && a.text.f) drawText()
 }
 
 /* ---------- routing ---------- */
