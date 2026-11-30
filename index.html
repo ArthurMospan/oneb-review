@@ -313,7 +313,7 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 
   <section class="tiles" id="tiles-video" aria-label="Підсумки відео">
     <div class="tile"><span class="tile-label">Відео готові</span><span class="tile-value" id="t-videos">–</span><div class="bar"><i id="b-videos" style="width:0"></i></div></div>
-    <div class="tile"><span class="tile-label">Погодження відео</span><div class="split" id="t-review"></div></div>
+    <div class="tile"><span class="tile-label">Помітили косяк у відео?</span><div class="split" id="t-review"></div></div>
   </section>
   <section class="tiles" id="tiles-art" aria-label="Підсумки статей" hidden>
     <div class="tile"><span class="tile-label">До перегляду</span><span class="tile-value" id="t-art">–</span><div class="bar"><i id="b-art" style="width:0"></i></div></div>
@@ -354,8 +354,8 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
   <main id="view-article" class="detail" hidden></main>
 
   <footer class="foot">
-    <p id="foot-video">Голосують за відео кнопками «✅ Погоджено» / «✏️ Потрібні правки» під публікацією в каналі; тут голоси лише показано. Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію.</p>
-    <p id="foot-art" hidden>Скріншоти «було → стало» — для оновлення статей довідки; статтю позначено номером. Статті й картинки зашифровані: їх відкриває кнопка «Медіатека», яку бот дає учасникам каналу.</p>
+    <p id="foot-video">Відео дивляться в приватному каналі Telegram — кнопки «Дивитись» відкривають публікацію. Помітили косяк — кнопка «Написати Артуру».</p>
+    <p id="foot-art" hidden>Скріншоти «було → стало» — для оновлення статей довідки; статтю позначено номером. Статті й картинки зашифровані: їх відкриває кнопка «Відкрити Медіатеку» в закріпленому пості каналу.</p>
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -367,7 +367,8 @@ const TG = (window.Telegram && window.Telegram.WebApp) || null
 const IN_TG = !!(TG && TG.initData)
 const BOT = 'bbbbvideos_bot'
 const KEY_LS = 'oneb-media-k'
-const DL_LINK = (slug) => 'https://t.me/' + BOT + '?start=dl_' + slug
+const ARTHUR = 'ArthurMospan'
+const FIX_LINK = (title) => 'https://t.me/' + ARTHUR + '?text=' + encodeURIComponent(title ? 'Урок «' + title + '»: ' : '')
 const SERVICES = [['invoice', 'Invoice'], ['finance', 'Finance'], ['staff', 'Staff'], ['warehouse', 'Warehouse'], ['accounts', 'Accounts']]
 const SVC_NAME = { invoice: 'Invoice', finance: 'Finance', staff: 'Staff', warehouse: 'Warehouse', accounts: 'Accounts', billing: 'Billing' }
 const SVC_ORDER = { invoice: 0, finance: 1, staff: 2, warehouse: 3, accounts: 4, billing: 5 }
@@ -508,9 +509,7 @@ function renderChrome() {
   $('#stamp').innerHTML = 'Оновлено: <b>' + esc(when(stamp) || '—') + '</b>'
   $('#t-videos').innerHTML = num(t.videosReady) + '<small>з ' + num(t.lessons) + '</small>'
   $('#b-videos').style.width = pct(t.videosReady, t.lessons) + '%'
-  let ok = 0, fix = 0, none = 0
-  for (const l of S.lessons) { if (!l.ready) continue; const s = reviewState(l); if (s === 'ok') ok++; else if (s === 'fix') fix++; else none++ }
-  $('#t-review').innerHTML = '<span style="color:var(--ok)"><i class="dot"></i>погоджено ' + ok + '</span><span style="color:var(--warn)"><i class="dot"></i>правки ' + fix + '</span><span style="color:var(--idle)"><i class="dot"></i>не переглянуто ' + none + '</span>'
+  $('#t-review').innerHTML = '<button type="button" class="btn soft" data-open="' + esc(FIX_LINK('')) + '">✏️ Написати Артуру</button>'
   $('#tab-video-n').textContent = S.lessons.length ? String(S.lessons.length) : ''
   $('#tab-articles-n').innerHTML = isOpen() ? esc(String(A.list.length)) : (A.status === 'nokey' || A.status === 'badkey') ? icon('i-lock') : ''
   $('#tab-articles').setAttribute('aria-label', isOpen() ? 'Статті, ' + A.list.length : (A.status === 'nokey' || A.status === 'badkey') ? 'Статті, доступ лише для учасників каналу' : 'Статті')
@@ -550,7 +549,7 @@ function renderVideoList() {
     const thumb = l.cover ? '<div class="thumb"><img loading="lazy" decoding="async" src="' + esc(l.cover) + '" alt="">' + (l.ready && l.sec && l.sec.h ? '<span class="dur">' + mmss(l.sec.h) + '</span>' : '') + '</div>'
       : '<div class="thumb wip">' + esc((VIDEO_STATUS[l.status] || ['', l.status || 'В роботі'])[1]) + '</div>'
     return '<a class="card-l" href="#v-' + esc(l.slug) + '">' + thumb + '<div class="card-body"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
-      '<h3>' + esc(l.title) + '</h3>' + cardArticle(l) + '<div class="card-foot">' + (l.ready ? REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div></div></a>'
+      '<h3>' + esc(l.title) + '</h3>' + cardArticle(l) + '<div class="card-foot">' + chip(VIDEO_STATUS, l.status) + '</div></div></a>'
   }).join('')
 }
 
@@ -587,19 +586,17 @@ function renderLesson(slug) {
     (r.caption ? field('Підпис', r.caption, '', 'reel-caption') : '') +
     ((r.hashtags || []).length ? field('Хештеги', r.hashtags.join(' '), '', 'reel-tags') : '') +
     (!r.hook && !r.caption ? '<p class="hint">Підпису для соцмереж поки немає.</p>' : '') + '</article>'
-  const rv = l.review || {}
-  const reviewCard = '<section class="card"><h3>Погодження</h3>' +
-    (l.ready ? '<div class="votes"><span class="chip ok">✅ ' + (rv.ok || 0) + '</span><span class="chip warn">✏️ ' + (rv.fix || 0) + '</span></div>' +
-      '<p class="hint">Голосують кнопками під публікацією в каналі; тут лише показ.</p>' : '<p class="hint">Погодити можна, коли відео буде готове.</p>') + '</section>'
+  const reviewCard = '<section class="card"><h3>Помітили косяк?</h3>' +
+    '<button type="button" class="btn soft" data-open="' + esc(FIX_LINK(l.title)) + '">✏️ Написати Артуру</button>' +
+    '<p class="hint">Відкриється чат з Артуром, назву уроку вже вписано — допишіть, що не так (можна з часом: «0:42 — …»).</p></section>'
   const full = l.full || {}
   const coverBtn = (rel, tag) => (rel ? '<a class="btn ghost" href="' + esc(rel) + '" download="' + esc(l.slug + '-обкладинка-' + tag + '.png') + '" data-dl>⬇ Обкладинка ' + tag.replace('x', ':') + '</a>' : '')
   const filesCard = l.ready ? '<section class="card files"><h3>Файли уроку</h3>' +
-    '<button type="button" class="btn soft" data-open="' + esc(DL_LINK(l.slug)) + '">📥 Надіслати файли в чат</button>' +
-    '<p class="hint">Бот надішле вам в особистий чат обидва відео в повній якості, обкладинки PNG, субтитри й тексти для публікації. Лише для учасників каналу.</p>' +
+    '<p class="hint">Відео в оригінальній якості: «Дивитись» → «⋯» на відео → «Зберегти».</p>' +
     (full.h || full.v ? '<div class="btn-row">' + coverBtn(full.h, '16x9') + coverBtn(full.v, '9x16') + '</div><p class="hint">Обкладинки — оригінали PNG: 1920×1080 і 1080×1920.</p>' : '') + '</section>' : ''
   el.innerHTML = '<a class="back" href="#video">← Усі відео</a>' +
     '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
-    (l.ready ? '<span>16:9 · ' + mmss(l.sec && l.sec.h) + '</span>' + (l.sec && l.sec.v ? '<span>рілс · ' + mmss(l.sec.v) + '</span>' : '') + REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div>' +
+    (l.ready ? '<span>16:9 · ' + mmss(l.sec && l.sec.h) + '</span>' + (l.sec && l.sec.v ? '<span>рілс · ' + mmss(l.sec.v) + '</span>' : '') + '' : '') + chip(VIDEO_STATUS, l.status) + '</div>' +
     '<h2>' + esc(l.title) + '</h2></header>' + articleBanner(l) +
     '<div class="l-grid"><div class="col">' +
     (l.cover ? '<div class="hero"><img src="' + esc(l.cover) + '" alt="Обкладинка уроку"></div>' : '') +
@@ -665,11 +662,10 @@ function renderArticlesTab() {
 function closedHtml() {
   if (A.status === 'loading' || A.status === 'idle') return '<p class="notice">Відкриваємо статті…</p>'
   if (A.status === 'error') return '<section class="lock"><h2>Не вдалося завантажити статті</h2><p>Перевірте з’єднання й спробуйте ще раз.</p><button type="button" class="btn art-retry">Спробувати ще раз</button></section>'
-  if (A.status === 'unsupported') return '<section class="lock"><span class="lock-ico">' + icon('i-lock') + '</span><h2>Цей браузер не відкриває статті</h2><p>Відкрийте медіатеку з бота @' + BOT + ' у Telegram або в сучасному браузері.</p></section>'
+  if (A.status === 'unsupported') return '<section class="lock"><span class="lock-ico">' + icon('i-lock') + '</span><h2>Цей браузер не відкриває статті</h2><p>Відкрийте медіатеку кнопкою в закріпленому пості каналу в Telegram або в сучасному браузері.</p></section>'
   return '<section class="lock"><span class="lock-ico">' + icon('i-lock') + '</span><h2>Статті доступні лише учасникам каналу</h2>' +
-    '<p>Відкрийте бота @' + BOT + ', натисніть «Старт» — і кнопка «Медіатека» відкриє все.</p>' +
-    '<button type="button" class="btn" data-open="https://t.me/' + BOT + '">Відкрити бота @' + BOT + '</button>' +
-    '<p class="hint">' + (A.status === 'badkey' ? 'Збережений доступ більше не діє — після «Старт» кнопка «Медіатека» оновиться.' : 'Якщо бот уже відкритий, надішліть йому /start.') + '</p></section>'
+    '<p>Відкрийте канал «1bvideos» і натисніть «📚 Відкрити Медіатеку» в закріпленому пості — статті відкриються.</p>' +
+    (A.status === 'badkey' ? '<p class="hint">Збережений доступ більше не діє — відкрийте Медіатеку з закріпленого посту ще раз.</p>' : '') + '</section>'
 }
 document.addEventListener('change', (e) => {
   if (e.target.id === 'art-state') { S.f.astate = e.target.value; renderArticlesList() }
