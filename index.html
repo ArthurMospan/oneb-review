@@ -132,6 +132,7 @@ h1 { font-size: clamp(21px, 5vw, 30px); font-weight: 700 }
 .field-box.long { max-height: 280px; overflow: auto }
 .field-box.title { font: 600 15px var(--display) }
 .votes { display: flex; gap: 8px; flex-wrap: wrap }
+.files .btn-row .btn { min-height: 42px; font-size: 13.5px; padding: 0 10px }
 
 /* lesson → article */
 .art-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px }
@@ -366,6 +367,7 @@ const TG = (window.Telegram && window.Telegram.WebApp) || null
 const IN_TG = !!(TG && TG.initData)
 const BOT = 'bbbbvideos_bot'
 const KEY_LS = 'oneb-media-k'
+const DL_LINK = (slug) => 'https://t.me/' + BOT + '?start=dl_' + slug
 const SERVICES = [['invoice', 'Invoice'], ['finance', 'Finance'], ['staff', 'Staff'], ['warehouse', 'Warehouse'], ['accounts', 'Accounts']]
 const SVC_NAME = { invoice: 'Invoice', finance: 'Finance', staff: 'Staff', warehouse: 'Warehouse', accounts: 'Accounts', billing: 'Billing' }
 const SVC_ORDER = { invoice: 0, finance: 1, staff: 2, warehouse: 3, accounts: 4, billing: 5 }
@@ -459,10 +461,17 @@ function copyText(key, btn) {
 function legacyCopy(text) {
   try { const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); return r } catch (e) { return false }
 }
+// full-size cover: Telegram's own download dialog (Bot API 8.0+); an older Telegram opens it in the browser; elsewhere <a download>
+function saveFile(a) {
+  const url = new URL(a.getAttribute('href'), location.href).href, name = a.getAttribute('download') || ''
+  try { if (TG.downloadFile && TG.isVersionAtLeast && TG.isVersionAtLeast('8.0')) { TG.downloadFile({ url, file_name: name }); return } } catch (e) {}
+  try { TG.openLink(url) } catch (e) { location.href = url }
+}
 function closeLightbox() { const lb = $('#lightbox'); lb.hidden = true; lb.classList.remove('is-cmp'); lb.querySelector('.lb-cmp').replaceChildren(); lb.querySelector('img').removeAttribute('src') }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-copy]'); if (b) { copyText(b.dataset.copy, b); return }
   const o = e.target.closest('[data-open]'); if (o) { e.preventDefault(); openLink(o.dataset.open); return }
+  const dl = e.target.closest('a[data-dl]'); if (dl && IN_TG) { e.preventDefault(); saveFile(dl); return }
   const r = e.target.closest('.img-retry')
   if (r) { const c = r.closest('.cmp'), boxes = c ? [...c.querySelectorAll('.cmp-layer[data-failed]')] : [r.closest('[data-f]')]; r.remove(); for (const b of boxes) if (b) { delete b.dataset.failed; b.classList.add('loading'); enqueue(b) } return }
   const z = e.target.closest('[data-zoom]'); if (z) { const c = z.closest('.pair').querySelector('.cmp'); if (c && c.classList.contains('ready')) openCmp(c); else toast('Скріншоти ще завантажуються'); return }
@@ -582,6 +591,12 @@ function renderLesson(slug) {
   const reviewCard = '<section class="card"><h3>Погодження</h3>' +
     (l.ready ? '<div class="votes"><span class="chip ok">✅ ' + (rv.ok || 0) + '</span><span class="chip warn">✏️ ' + (rv.fix || 0) + '</span></div>' +
       '<p class="hint">Голосують кнопками під публікацією в каналі; тут лише показ.</p>' : '<p class="hint">Погодити можна, коли відео буде готове.</p>') + '</section>'
+  const full = l.full || {}
+  const coverBtn = (rel, tag) => (rel ? '<a class="btn ghost" href="' + esc(rel) + '" download="' + esc(l.slug + '-обкладинка-' + tag + '.png') + '" data-dl>⬇ Обкладинка ' + tag.replace('x', ':') + '</a>' : '')
+  const filesCard = l.ready ? '<section class="card files"><h3>Файли уроку</h3>' +
+    '<button type="button" class="btn soft" data-open="' + esc(DL_LINK(l.slug)) + '">📥 Надіслати файли в чат</button>' +
+    '<p class="hint">Бот надішле вам в особистий чат обидва відео в повній якості, обкладинки PNG, субтитри й тексти для публікації. Лише для учасників каналу.</p>' +
+    (full.h || full.v ? '<div class="btn-row">' + coverBtn(full.h, '16x9') + coverBtn(full.v, '9x16') + '</div><p class="hint">Обкладинки — оригінали PNG: 1920×1080 і 1080×1920.</p>' : '') + '</section>' : ''
   el.innerHTML = '<a class="back" href="#video">← Усі відео</a>' +
     '<header class="d-head"><div class="d-meta"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
     (l.ready ? '<span>16:9 · ' + mmss(l.sec && l.sec.h) + '</span>' + (l.sec && l.sec.v ? '<span>рілс · ' + mmss(l.sec.v) + '</span>' : '') + REVIEW_CHIP[reviewState(l)] : chip(VIDEO_STATUS, l.status)) + '</div>' +
@@ -589,7 +604,7 @@ function renderLesson(slug) {
     '<div class="l-grid"><div class="col">' +
     (l.cover ? '<div class="hero"><img src="' + esc(l.cover) + '" alt="Обкладинка уроку"></div>' : '') +
     (l.ready ? '<div class="btn-row">' + watch(u.h, '▶ Дивитись 16:9') + watch(u.v, '▶ Дивитись рілс') + '</div>' + (noLinks ? '<p class="hint">Посилання з’являться, коли відео опублікують у каналі.</p>' : '') : '') +
-    reviewCard + '</div><div class="col">' + ytCard + reelCard + '</div></div>'
+    filesCard + reviewCard + '</div><div class="col">' + ytCard + reelCard + '</div></div>'
 }
 
 /* ---------- articles: list ---------- */
