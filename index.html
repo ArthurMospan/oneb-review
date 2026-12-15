@@ -549,7 +549,7 @@ function renderVideoList() {
     const thumb = l.cover ? '<div class="thumb"><img loading="lazy" decoding="async" src="' + esc(l.cover) + '" alt="">' + (l.ready && l.sec && l.sec.h ? '<span class="dur">' + mmss(l.sec.h) + '</span>' : '') + '</div>'
       : '<div class="thumb wip">' + esc((VIDEO_STATUS[l.status] || ['', l.status || 'В роботі'])[1]) + '</div>'
     return '<a class="card-l" href="#v-' + esc(l.slug) + '">' + thumb + '<div class="card-body"><span class="svc" style="--svc:' + svcColor(l.service) + '">' + esc(svcLabel(l.service)) + '</span>' +
-      '<h3>' + esc(l.title) + '</h3>' + cardArticle(l) + '<div class="card-foot">' + chip(VIDEO_STATUS, l.status) + '</div></div></a>'
+      '<h3>' + esc(l.title) + '</h3>' + cardArticle(l) + '<div class="card-foot">' + chip(VIDEO_STATUS, l.status) + (l.yt && safeUrl(l.yt.url) ? '<span class="chip ok">На YouTube</span>' : '') + '</div></div></a>'
   }).join('')
 }
 
@@ -578,7 +578,7 @@ function renderLesson(slug) {
   const watch = (url, label) => (safeUrl(url) ? '<button type="button" class="btn" data-open="' + esc(url) + '">' + label + '</button>' : '<button type="button" class="btn" disabled>' + label + '</button>')
   const noLinks = !safeUrl(u.h) && !safeUrl(u.v)
   const yt = l.yt
-  const ytCard = yt ? '<article class="card"><h3>YouTube</h3>' + field('Назва', yt.title || '', 'title', 'yt-title') + field('Опис', yt.description || '', 'long', 'yt-desc') + field('Теги', (yt.tags || []).join(', '), '', 'yt-tags') + '</article>'
+  const ytCard = yt ? '<article class="card"><h3>YouTube</h3>' + (safeUrl(yt.url) ? '<p><button type="button" class="btn" data-open="' + esc(yt.url) + '">Відкрити на YouTube</button> <span class="hint">' + esc(yt.url) + '</span></p>' : '<p class="hint">На YouTube ще не завантажено.</p>') + field('Назва', yt.title || '', 'title', 'yt-title') + field('Опис', yt.description || '', 'long', 'yt-desc') + field('Теги', (yt.tags || []).join(', '), '', 'yt-tags') + '</article>'
     : '<article class="card"><h3>YouTube</h3><p class="hint">Назва, опис і теги з’являться, коли відео буде готове.</p></article>'
   const r = l.reel || {}
   const reelCard = '<article class="card"><h3>Рілс: TikTok, Instagram, Shorts</h3>' +
